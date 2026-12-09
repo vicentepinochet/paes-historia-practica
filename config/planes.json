@@ -114,10 +114,10 @@
     "chatMensajesPorDia": 40
   },
   "precios": {
-    "_nota": "POR CONFIRMAR con Vicente. Precios en CLP con IVA incluido, tal como se muestran en el pop-up.",
+    "_nota": "POR CONFIRMAR con Vicente: precios y fecha del pase. Precios en CLP con IVA incluido, tal como se muestran en el pop-up. Ambos son pagos únicos (sin renovación automática): las suscripciones de Flow exigen inicio de actividades. 'dias' = días de Premium que suma el pago; 'hasta' = fecha (AAAA-MM-DD) en que vence.",
     "planes": [
-      { "id": "mensual", "nombre": "Mensual", "precio": 4990, "periodo": "al mes", "detalle": "Se renueva cada mes. Cancelas cuando quieras." },
-      { "id": "pase-paes", "nombre": "Pase hasta la PAES", "precio": 14990, "periodo": "pago único", "detalle": "Acceso completo hasta tu PAES. No se renueva ni tiene cobros automáticos." }
+      { "id": "mensual", "nombre": "Un mes", "precio": 4990, "periodo": "por 30 días", "dias": 30, "detalle": "30 días de Premium. No se renueva solo: pagas de nuevo solo si quieres." },
+      { "id": "pase-paes", "nombre": "Pase hasta la PAES", "precio": 14990, "periodo": "pago único", "hasta": "2027-12-15", "detalle": "Acceso completo hasta tu PAES. No se renueva ni tiene cobros automáticos." }
     ]
   },
   "chat": {

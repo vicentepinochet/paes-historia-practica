@@ -12,7 +12,8 @@ Sitio: https://practica-historia-paes.netlify.app (Netlify despliega solo al hac
 | `config/planes.json` | Límites de los planes gratis y premium, y la lista de preguntas gratis |
 | `netlify/functions/questions.js` | `GET /api/questions`: banco según el plan del usuario |
 | `netlify/functions/chat.js` | `POST /api/chat`: chat con IA (exige sesión + premium, con tope diario) |
-| `netlify/lib/` | Código compartido de las funciones (Firebase Admin, banco) |
+| `netlify/functions/flow-*.js` | Pago con Flow: `flow-checkout` crea el cobro, `flow-webhook` recibe la confirmación, `flow-return` trae al alumno de vuelta |
+| `netlify/lib/` | Código compartido de las funciones (Firebase Admin, banco, Flow, activación de Premium) |
 | `firestore.rules` | Reglas de seguridad de Firestore (se publican a mano en la consola de Firebase) |
 | `tools/validate-bank.js` | Validador del banco y del plan gratis |
 | `tools/elegir-gratis.js` | Regenera la lista de preguntas gratis |
@@ -50,6 +51,9 @@ Van **solo** en Netlify (Site configuration → Environment variables) o en un `
 | `FIREBASE_SERVICE_ACCOUNT` | JSON de la cuenta de servicio de Firebase (consola de Firebase → Configuración del proyecto → Cuentas de servicio → Generar nueva clave privada). Lo usan el chat y `tools/premium.js` |
 | `ANTHROPIC_API_KEY` | Clave de la API de Anthropic para el chat |
 | `ANTHROPIC_MODEL` | Opcional. Por defecto `claude-haiku-5-5` |
+| `FLOW_API_KEY`, `FLOW_SECRET_KEY` | Claves de Flow (sandbox.flow.cl para pruebas) |
+| `FLOW_BASE_URL` | Opcional. Por defecto el sandbox (`https://sandbox.flow.cl/api`) |
+| `FLOW_COBROS_REALES` | Debe ser `si` para usar la URL de producción de Flow. Solo después del inicio de actividades |
 
 Dar Premium a mano (con el `.env` local):
 

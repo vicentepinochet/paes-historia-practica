@@ -299,15 +299,97 @@ function openPremiumModal(reason, mode) {
     rows.map(([k, a, b]) => `<tr><td>${k}</td><td>${a}</td><td class="col-premium">${b}</td></tr>`).join('') +
     '</tbody>';
 
-  document.getElementById('price-list').innerHTML = (PLANES_INFO.precios || []).map(pr => `
-    <div class="price-card">
+  const precios = PLANES_INFO.precios || [];
+  if (!precios.some(p => p.id === selectedPlanId)) selectedPlanId = precios.length ? precios[precios.length - 1].id : null;
+  const list = document.getElementById('price-list');
+  list.innerHTML = precios.map(pr => `
+    <button type="button" class="price-card${pr.id === selectedPlanId ? ' selected' : ''}" data-plan="${pr.id}" aria-pressed="${pr.id === selectedPlanId}">
       <div class="price-name">${pr.nombre}</div>
       <div class="price-amount">${formatCLP(pr.precio)} <small>${pr.periodo || ''}</small></div>
       <div class="price-detail">${pr.detalle || ''}</div>
-    </div>`).join('');
-
+    </button>`).join('');
+  list.querySelectorAll('.price-card').forEach(card => card.addEventListener('click', () => {
+    selectedPlanId = card.dataset.plan;
+    list.querySelectorAll('.price-card').forEach(c => {
+      c.classList.toggle('selected', c === card);
+      c.setAttribute('aria-pressed', String(c === card));
+    });
+  }));
+  setBuyState(false, '');
   document.getElementById('premium-modal').style.display = 'flex';
 }
+
+// ---- Pago con Flow: el servidor crea el cobro y devuelve la URL de pago ----
+let selectedPlanId = null;
+function setBuyState(busy, msg) {
+  const btn = document.getElementById('premium-buy');
+  btn.disabled = busy || !selectedPlanId;
+  btn.textContent = busy ? 'Abriendo el pago…' : 'Pasar a Premium';
+  const foot = document.getElementById('premium-foot');
+  foot.textContent = msg || 'El pago se hace en Flow, plataforma de pagos chilena. Precios en pesos chilenos, IVA incluido.';
+  foot.classList.toggle('error', !!msg);
+}
+document.getElementById('premium-buy').addEventListener('click', async () => {
+  if (!currentUser) {
+    closePremiumModal();
+    openAuthModal();
+    const note = document.getElementById('auth-error');
+    note.textContent = 'Primero inicia sesión o crea tu cuenta: así Premium queda guardado en ella.';
+    note.style.display = 'block';
+    return;
+  }
+  setBuyState(true, '');
+  try {
+    const res = await fetch('/api/flow-checkout', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', ...(await authHeaders(currentUser)) },
+      body: JSON.stringify({ plan: selectedPlanId }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.url) throw new Error(data.message || 'No pudimos abrir el pago. Intenta de nuevo.');
+    location.href = data.url;
+  } catch (err) {
+    setBuyState(false, err.message);
+  }
+});
+
+// Vuelta desde Flow: /?pago=<estado>
+// Si volvió pagado pero el banco cargó como gratis, refresca la sesión (trae el
+// claim premium) y recarga UNA vez; si aún no aparece, avisa que puede tardar.
+const PAGO_RELOAD_KEY = 'paes_pago_reload';
+async function handlePaymentReturn() {
+  const estado = new URLSearchParams(location.search).get('pago');
+  if (!estado) { sessionStorage.removeItem(PAGO_RELOAD_KEY); return; }
+  if (estado === 'pagado') {
+    if (!IS_PREMIUM && !sessionStorage.getItem(PAGO_RELOAD_KEY)) {
+      sessionStorage.setItem(PAGO_RELOAD_KEY, '1');
+      if (auth.currentUser) await auth.currentUser.getIdToken(true).catch(() => {});
+      location.reload();
+      return;
+    }
+    sessionStorage.removeItem(PAGO_RELOAD_KEY);
+    history.replaceState(null, '', location.pathname);
+    showPaymentNotice(IS_PREMIUM
+      ? '¡Listo! Ya eres Premium: tienes todo el banco y todos los modos.'
+      : 'Recibimos tu pago. Premium puede tardar un minuto en activarse: recarga la página en un momento.',
+      IS_PREMIUM ? 'ok' : 'warn');
+    return;
+  }
+  history.replaceState(null, '', location.pathname);
+  const msgs = {
+    pendiente: 'Tu pago está pendiente. Apenas Flow lo confirme, se activa Premium solo.',
+    rechazado: 'El pago fue rechazado. No se hizo ningún cobro. Puedes intentarlo de nuevo.',
+    anulado: 'El pago se anuló. No se hizo ningún cobro.',
+  };
+  showPaymentNotice(msgs[estado] || 'No pudimos confirmar tu pago. Si se te cobró, escríbenos y lo revisamos.', 'warn');
+}
+function showPaymentNotice(text, kind) {
+  const el = document.createElement('div');
+  el.className = `payment-notice ${kind}`;
+  el.textContent = text;
+  document.getElementById('setup-screen').prepend(el);
+}
+handlePaymentReturn();
 function closePremiumModal() { document.getElementById('premium-modal').style.display = 'none'; }
 document.getElementById('premium-close').addEventListener('click', closePremiumModal);
 document.getElementById('premium-modal').addEventListener('click', (e) => {
