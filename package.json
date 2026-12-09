@@ -1,0 +1,9 @@
+{
+  "name": "paes-historia-practica",
+  "private": true,
+  "description": "Práctica de preguntas tipo PAES de Historia y Ciencias Sociales",
+  "scripts": {
+    "validate": "node tools/validate-bank.js",
+    "serve": "node tools/serve.js"
+  }
+}

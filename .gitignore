@@ -1,0 +1,11 @@
+# Claves y variables locales: NUNCA al repo
+.env
+.env.*
+
+node_modules/
+.netlify/
+.claude/settings.local.json
+
+# Sistema
+.DS_Store
+Thumbs.db
