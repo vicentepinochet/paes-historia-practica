@@ -1,0 +1,19 @@
+/* Estilos de las páginas legales (términos, privacidad, reembolsos). */
+body {
+  margin: 0; background: #fbfbf7; color: #23261f;
+  font-family: 'Inter', -apple-system, 'Segoe UI', sans-serif; line-height: 1.6;
+}
+.legal { max-width: 720px; margin: 0 auto; padding: 28px 20px 60px; }
+.legal a { color: #1c8fcb; }
+.legal .volver { display: inline-block; margin-bottom: 18px; font-weight: 600; font-size: 0.9rem; }
+.legal h1 { font-size: 1.7rem; margin: 0 0 4px; }
+.legal h2 { font-size: 1.1rem; margin: 28px 0 6px; }
+.legal .actualizado { color: rgba(35,38,31,0.6); font-size: 0.85rem; margin-bottom: 18px; }
+.legal .borrador {
+  background: rgba(198,138,31,0.14); color: #8a5a00; border-radius: 10px;
+  padding: 10px 14px; font-size: 0.88rem; font-weight: 600; margin-bottom: 18px;
+}
+.legal .pendiente { background: rgba(229,72,77,0.12); color: #a1262b; padding: 0 4px; border-radius: 4px; font-weight: 600; }
+.legal ul { padding-left: 22px; }
+.legal li { margin-bottom: 4px; }
+.legal nav.otras { margin-top: 36px; font-size: 0.88rem; color: rgba(35,38,31,0.6); }

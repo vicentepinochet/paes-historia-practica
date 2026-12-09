@@ -1,0 +1,17 @@
+{
+  "name": "Práctica Historia PAES",
+  "short_name": "Historia PAES",
+  "description": "Practica Historia para la PAES en tus tiempos muertos.",
+  "lang": "es-CL",
+  "start_url": "/?origen=app",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fbfbf7",
+  "theme_color": "#1c8fcb",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

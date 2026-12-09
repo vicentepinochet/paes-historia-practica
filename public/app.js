@@ -37,10 +37,40 @@ async function authHeaders(user) {
   try { return { Authorization: 'Bearer ' + await user.getIdToken() }; }
   catch (e) { return {}; }
 }
+// Copia del último banco recibido, en el navegador de ESTE usuario, para poder
+// practicar sin internet (tiempos muertos: metro, micro). Una copia por cuenta.
+const BANK_CACHE_KEY = 'paes_historia_banco_v1';
+function saveBankCopy(uid, bank) {
+  try { localStorage.setItem(BANK_CACHE_KEY, JSON.stringify({ uid: uid || null, savedAt: Date.now(), bank })); }
+  catch (e) { /* sin espacio: se sigue sin copia */ }
+}
+function readBankCopy(uid) {
+  try {
+    const c = JSON.parse(localStorage.getItem(BANK_CACHE_KEY) || 'null');
+    if (!c || c.uid !== (uid || null)) return null;
+    // Premium vencido mientras estaba sin internet: no se usa la copia completa.
+    if (c.bank.plan === 'premium' && c.bank.premiumUntil && c.bank.premiumUntil < Date.now()) return null;
+    return c.bank;
+  } catch (e) { return null; }
+}
+let BANK_OFFLINE = false;
 async function loadBank(user) {
-  const res = await fetch('/api/questions', { headers: await authHeaders(user), cache: 'no-store' });
-  if (!res.ok) throw new Error('HTTP ' + res.status);
-  return res.json();
+  const uid = user ? user.uid : null;
+  try {
+    const res = await fetch('/api/questions', { headers: await authHeaders(user), cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const bank = await res.json();
+    saveBankCopy(uid, bank);
+    return bank;
+  } catch (err) {
+    const copy = readBankCopy(uid);
+    if (!copy) throw err;
+    BANK_OFFLINE = true;
+    return copy;
+  }
+}
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  navigator.serviceWorker.register('/sw.js').catch(err => console.warn('Service worker:', err));
 }
 // Espera a que Firebase restaure la sesión guardada antes de pedir el banco.
 await auth.authStateReady();
@@ -389,7 +419,61 @@ function showPaymentNotice(text, kind) {
   el.textContent = text;
   document.getElementById('setup-screen').prepend(el);
 }
+// ---- Instalar como app (PWA) ----
+// Android/Chrome: el navegador ofrece su propio botón (beforeinstallprompt).
+// iPhone/iPad: no hay botón; se explica Compartir → Agregar a pantalla de inicio.
+const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isMobile = () => isIOS() || /android/i.test(navigator.userAgent);
+let deferredInstall = null;
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredInstall = e; renderAccountBar(); });
+window.addEventListener('appinstalled', () => { deferredInstall = null; closeInstallModal(); renderAccountBar(); });
+function canOfferInstall() { return !isStandalone() && (isMobile() || !!deferredInstall); }
+
+function openInstallModal() {
+  const steps = document.getElementById('install-steps');
+  const native = document.getElementById('install-native');
+  if (deferredInstall) {
+    steps.innerHTML = '';
+    native.style.display = 'block';
+  } else if (isIOS()) {
+    native.style.display = 'none';
+    steps.innerHTML = `
+      <li>Abre esta página en <b>Safari</b>.</li>
+      <li>Toca el botón <b>Compartir</b> <span class="ios-share" aria-hidden="true">⬆︎</span> (el cuadrado con una flecha hacia arriba).</li>
+      <li>Baja y elige <b>Agregar a pantalla de inicio</b>.</li>
+      <li>Toca <b>Agregar</b>. Listo: queda con su ícono, como cualquier app.</li>`;
+  } else {
+    native.style.display = 'none';
+    steps.innerHTML = `
+      <li>Abre esta página en <b>Chrome</b>.</li>
+      <li>Toca el menú <b>⋮</b> arriba a la derecha.</li>
+      <li>Elige <b>Instalar app</b> o <b>Agregar a la pantalla principal</b>.</li>`;
+  }
+  document.getElementById('install-modal').style.display = 'flex';
+}
+function closeInstallModal() { document.getElementById('install-modal').style.display = 'none'; }
+document.getElementById('install-close').addEventListener('click', closeInstallModal);
+document.getElementById('install-later').addEventListener('click', closeInstallModal);
+document.getElementById('install-modal').addEventListener('click', (e) => { if (e.target.id === 'install-modal') closeInstallModal(); });
+document.getElementById('install-native').addEventListener('click', async () => {
+  if (!deferredInstall) return;
+  deferredInstall.prompt();
+  await deferredInstall.userChoice.catch(() => {});
+  deferredInstall = null;
+  closeInstallModal();
+  renderAccountBar();
+});
+// Se ofrece solo una vez, al terminar la primera sesión, y solo en celular.
+const INSTALL_HINT_KEY = 'paes_historia_install_hint_v1';
+function maybeOfferInstall() {
+  if (!isMobile() || isStandalone() || localStorage.getItem(INSTALL_HINT_KEY)) return;
+  localStorage.setItem(INSTALL_HINT_KEY, '1');
+  setTimeout(openInstallModal, 900);
+}
+
 handlePaymentReturn();
+if (BANK_OFFLINE) showPaymentNotice('Sin internet: estás practicando con las preguntas guardadas en este equipo.', 'warn');
 function closePremiumModal() { document.getElementById('premium-modal').style.display = 'none'; }
 document.getElementById('premium-close').addEventListener('click', closePremiumModal);
 document.getElementById('premium-modal').addEventListener('click', (e) => {
@@ -1083,6 +1167,7 @@ function finishSession() {
     openLimitModal();
   } else {
     limitNote.style.display = 'none';
+    maybeOfferInstall();
   }
 
   // ---- Desglose de preguntas falladas ----
@@ -1238,7 +1323,10 @@ function renderAccountBar() {
         <span>👤 ${currentUser.email || 'tu cuenta de Google'} ${planTag}</span>
         <button class="logout-link" id="logout-btn">Cerrar sesión</button>
       </div>`;
-    document.getElementById('logout-btn').addEventListener('click', () => signOut(auth));
+    document.getElementById('logout-btn').addEventListener('click', () => {
+      localStorage.removeItem(BANK_CACHE_KEY); // no dejar el banco de esta cuenta en un equipo compartido
+      signOut(auth);
+    });
   } else {
     bar.innerHTML = `<button id="login-open-btn">Iniciar sesión para guardar tu progreso en la nube</button>`;
     document.getElementById('login-open-btn').addEventListener('click', openAuthModal);
@@ -1246,6 +1334,10 @@ function renderAccountBar() {
   if (!IS_PREMIUM) {
     bar.insertAdjacentHTML('beforeend', '<button class="see-premium-btn" id="see-premium-btn">Ver planes Premium</button>');
     document.getElementById('see-premium-btn').addEventListener('click', () => openPremiumModal());
+  }
+  if (canOfferInstall()) {
+    bar.insertAdjacentHTML('beforeend', '<button class="install-btn" id="install-btn">📲 Instalar en tu celular</button>');
+    document.getElementById('install-btn').addEventListener('click', openInstallModal);
   }
 }
 

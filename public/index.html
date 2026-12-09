@@ -4,6 +4,15 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Práctica PAES — Historia</title>
+<meta name="description" content="Practica Historia para la PAES en tus tiempos muertos.">
+<meta name="theme-color" content="#1c8fcb">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Historia PAES">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -36,6 +45,20 @@
       <div class="price-list" id="price-list"></div>
       <button class="start-btn" id="premium-buy" disabled>Pasar a Premium</button>
       <div class="premium-foot" id="premium-foot"></div>
+      <div class="premium-foot">Al pagar aceptas los <a href="/terminos.html" target="_blank" rel="noopener">Términos</a> y la <a href="/reembolsos.html" target="_blank" rel="noopener">Política de reembolsos</a>.</div>
+    </div>
+  </div>
+
+  <!-- ============ MODAL: INSTALAR EN EL CELULAR ============ -->
+  <div id="install-modal" class="auth-modal" role="dialog" aria-modal="true" aria-labelledby="install-title">
+    <div class="auth-card install-card">
+      <button class="auth-close" id="install-close" aria-label="Cerrar">&times;</button>
+      <img src="/icons/icon-192.png" alt="" class="install-icon" width="64" height="64">
+      <div class="premium-title" id="install-title">Tenla a un toque</div>
+      <div class="limit-text">Instálala en tu pantalla de inicio y practica en el metro, la micro o en cualquier rato muerto, incluso sin internet.</div>
+      <ol class="install-steps" id="install-steps"></ol>
+      <button class="start-btn" id="install-native" style="display:none;">Instalar ahora</button>
+      <button class="limit-wait-btn" id="install-later">Ahora no</button>
     </div>
   </div>
 
@@ -236,6 +259,10 @@
       <button class="limit-wait-btn" id="wait-premium">Ver planes Premium</button>
     </div>
   </div>
+
+  <footer class="legal-footer">
+    <a href="/terminos.html">Términos</a> · <a href="/privacidad.html">Privacidad</a> · <a href="/reembolsos.html">Reembolsos</a>
+  </footer>
 
 </div>
 
