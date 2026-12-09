@@ -28,23 +28,69 @@ setPersistence(auth, indexedDBLocalPersistence)
 const db = getFirestore(fbApp);
 
 // ---------------------------------------------------------------
-// BANCO DE PREGUNTAS — se carga desde data/questions.json.
-// Cada pregunta trae `id` (clave del progreso: NUNCA cambiarlo), `code`
-// (ej. hc7, fijo) y `fuente` explícitos. Validar con: npm run validate
+// BANCO DE PREGUNTAS — lo entrega el servidor (/api/questions) según el plan:
+// sin sesión o gratis → el set gratis; premium → el banco completo.
+// Cada pregunta trae `id` (clave del progreso: NUNCA cambiarlo), `code` y `fuente`.
 // ---------------------------------------------------------------
-async function loadQuestions() {
-  const res = await fetch('data/questions.json');
+async function authHeaders(user) {
+  if (!user) return {};
+  try { return { Authorization: 'Bearer ' + await user.getIdToken() }; }
+  catch (e) { return {}; }
+}
+async function loadBank(user) {
+  const res = await fetch('/api/questions', { headers: await authHeaders(user), cache: 'no-store' });
   if (!res.ok) throw new Error('HTTP ' + res.status);
   return res.json();
 }
-let QUESTIONS;
+// Espera a que Firebase restaure la sesión guardada antes de pedir el banco.
+await auth.authStateReady();
+const bankUid = auth.currentUser ? auth.currentUser.uid : null;
+let QUESTIONS, PLAN, LIMITES, PLANES_INFO, TOTAL_BANCO;
 try {
-  QUESTIONS = await loadQuestions();
+  const bank = await loadBank(auth.currentUser);
+  QUESTIONS = bank.questions;
+  PLAN = bank.plan;               // 'gratis' | 'premium'
+  LIMITES = bank.limites;         // { preguntasPorDia, modos, chat }
+  PLANES_INFO = bank.planes;      // gratis / premium / precios, para el pop-up
+  TOTAL_BANCO = bank.totalBanco;
 } catch (err) {
   console.error('No se pudo cargar el banco de preguntas:', err);
   document.getElementById('pool-count').textContent =
     'No se pudieron cargar las preguntas. Revisa tu conexión y recarga la página.';
   throw err;
+}
+const IS_PREMIUM = PLAN === 'premium';
+
+// ---- Cupo del plan gratis: N preguntas normales cada 24 horas ----
+// La ventana de 24 h parte con la primera pregunta respondida; al cumplirse,
+// el cupo vuelve completo. No se muestra un contador: solo el aviso al agotarse.
+const DAILY_KEY = 'paes_historia_cupo_v2';
+const WINDOW_MS = 24 * 60 * 60 * 1000;
+function readCupo() {
+  try {
+    const d = JSON.parse(localStorage.getItem(DAILY_KEY) || '{}');
+    if (d.start && Date.now() - d.start < WINDOW_MS) return { start: d.start, n: d.n || 0 };
+  } catch (e) {}
+  return { start: null, n: 0 };
+}
+function answeredToday() { return readCupo().n; }
+function countAnsweredToday() {
+  const c = readCupo();
+  localStorage.setItem(DAILY_KEY, JSON.stringify({ start: c.start || Date.now(), n: c.n + 1 }));
+}
+function dailyLimitReached() {
+  return !IS_PREMIUM && LIMITES.preguntasPorDia != null && answeredToday() >= LIMITES.preguntasPorDia;
+}
+// Milisegundos hasta que vuelve el cupo (0 si ya está disponible).
+function msUntilReset() {
+  const c = readCupo();
+  return c.start ? Math.max(0, c.start + WINDOW_MS - Date.now()) : 0;
+}
+function formatWait(ms) {
+  const min = Math.ceil(ms / 60000);
+  const h = Math.floor(min / 60), m = min % 60;
+  if (h === 0) return `${m} min`;
+  return m === 0 ? `${h} h` : `${h} h ${m} min`;
 }
 // ---- Preguntas "bonus": tocan temas históricos reales pero algo más
 // periféricos al temario estricto DEMRE. Se excluyen del pool normal y solo
@@ -145,8 +191,6 @@ const DIAG_KEY = "paes_historia_diag_done_v1";
 // ==========================================================
 let setupEjes = new Set(EJES);
 let setupDificultad = "mezcla";
-const FUENTE_LABEL = { DEMRE: "PAES", Propia: "Propia", Preu: "PREU" };
-let setupFuente = "todas";
 let setupMode = "spaced";
 let setupCount = 10;
 let setupMinutes = 10;
@@ -174,7 +218,6 @@ function renderEjeChips() {
 function currentPool() {
   return NORMAL_QUESTIONS.filter(q =>
     setupEjes.has(q.eje) &&
-    (setupFuente === "todas" || q.fuente === setupFuente) &&
     (setupDificultad === "mezcla" || q.dificultad === setupDificultad)
   );
 }
@@ -183,15 +226,17 @@ function currentPool() {
 function currentBonusPool() {
   return BONUS_QUESTIONS.filter(q =>
     setupEjes.has(q.eje) &&
-    (setupFuente === "todas" || q.fuente === setupFuente) &&
     (setupDificultad === "mezcla" || q.dificultad === setupDificultad)
   );
 }
 
 function updatePoolCount() {
+  const el = document.getElementById('pool-count');
+  const btn = document.getElementById('start-btn');
+  // Sin contadores a la vista: solo un aviso si el filtro no deja ninguna pregunta.
   const n = currentPool().length;
-  document.getElementById('pool-count').textContent = `${n} pregunta${n === 1 ? '' : 's'} disponibles con este filtro`;
-  document.getElementById('start-btn').disabled = n === 0;
+  el.textContent = n === 0 ? 'No hay preguntas con este filtro.' : '';
+  btn.disabled = n === 0;
 }
 
 function setupChipGroup(containerId, onPick, initialVal) {
@@ -208,7 +253,6 @@ function setupChipGroup(containerId, onPick, initialVal) {
 }
 
 setupChipGroup('dificultad-chips', v => setupDificultad = v, setupDificultad);
-setupChipGroup('fuente-chips', v => setupFuente = v, setupFuente);
 setupChipGroup('count-chips', v => setupCount = parseInt(v), setupCount);
 setupChipGroup('time-chips', v => setupMinutes = parseInt(v), setupMinutes);
 setupChipGroup('bonus-chips', v => setupBonus = (v === 'on'), setupBonus ? 'on' : 'off');
@@ -227,16 +271,98 @@ document.querySelectorAll('.mode-more').forEach(el => {
   });
 });
 
+// ---- Pop-up de planes: gratis vs premium, con precios (config/planes.json) ----
+function formatCLP(n) { return '$' + Number(n).toLocaleString('es-CL'); }
+function openPremiumModal(reason, mode) {
+  const g = PLANES_INFO.gratis, p = PLANES_INFO.premium;
+  const reasons = {
+    modo: `${MODE_NAMES[mode] || 'Este modo'} es parte de Premium.`,
+    limite: 'Alcanzaste tu límite de hoy.',
+    chat: 'El chat con el tutor IA es parte de Premium.',
+  };
+  const reasonEl = document.getElementById('premium-reason');
+  reasonEl.textContent = reasons[reason] || '';
+  reasonEl.style.display = reasons[reason] ? 'block' : 'none';
+
+  const yes = '<span class="ok">✓</span>', no = '<span class="no">—</span>';
+  const has = (plan, m) => plan.modos.includes(m) ? yes : no;
+  const rows = [
+    ['Preguntas', `${g.totalPreguntas}, hasta ${g.preguntasPorDia} al día`, `Las ${p.totalPreguntas}, sin tope diario`],
+    ['Modo Clásico (repetición por error)', has(g, 'spaced'), has(p, 'spaced')],
+    ['Set, Contrarreloj y Barajado', has(g, 'fixed'), has(p, 'fixed')],
+    ['Simulacro con puntaje PAES', has(g, 'exam'), has(p, 'exam')],
+    ['Chat con tutor IA', g.chat ? yes : no, p.chat ? `${yes} <small>${p.chatMensajesPorDia}/día</small>` : no],
+    ['Racha y progreso en la nube', yes, yes],
+  ];
+  document.getElementById('plan-compare').innerHTML =
+    '<thead><tr><th></th><th>Gratis</th><th class="col-premium">Premium</th></tr></thead><tbody>' +
+    rows.map(([k, a, b]) => `<tr><td>${k}</td><td>${a}</td><td class="col-premium">${b}</td></tr>`).join('') +
+    '</tbody>';
+
+  document.getElementById('price-list').innerHTML = (PLANES_INFO.precios || []).map(pr => `
+    <div class="price-card">
+      <div class="price-name">${pr.nombre}</div>
+      <div class="price-amount">${formatCLP(pr.precio)} <small>${pr.periodo || ''}</small></div>
+      <div class="price-detail">${pr.detalle || ''}</div>
+    </div>`).join('');
+
+  document.getElementById('premium-modal').style.display = 'flex';
+}
+function closePremiumModal() { document.getElementById('premium-modal').style.display = 'none'; }
+document.getElementById('premium-close').addEventListener('click', closePremiumModal);
+document.getElementById('premium-modal').addEventListener('click', (e) => {
+  if (e.target.id === 'premium-modal') closePremiumModal();
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closePremiumModal(); });
+
+// ---- Límite del plan gratis: aviso con dos salidas (Premium o esperar) ----
+function openLimitModal() {
+  document.getElementById('limit-text').textContent =
+    `Ya respondiste tus ${LIMITES.preguntasPorDia} preguntas gratis. Vuelven en ${formatWait(msUntilReset())}, o puedes seguir ahora mismo con Premium.`;
+  document.getElementById('limit-modal').style.display = 'flex';
+}
+function closeLimitModal() { document.getElementById('limit-modal').style.display = 'none'; }
+document.getElementById('limit-premium').addEventListener('click', () => { closeLimitModal(); openPremiumModal('limite'); });
+document.getElementById('limit-wait').addEventListener('click', () => { closeLimitModal(); showWaitScreen(); });
+
+// Pantalla de espera: la app queda "cerrada" hasta que vuelve el cupo.
+let waitTimer = null;
+function showWaitScreen() {
+  ['setup-screen', 'practice-screen', 'results-screen'].forEach(id => document.getElementById(id).style.display = 'none');
+  document.getElementById('wait-screen').style.display = 'block';
+  const update = () => {
+    const ms = msUntilReset();
+    if (ms <= 0) { clearInterval(waitTimer); location.reload(); return; }
+    document.getElementById('wait-text').textContent =
+      `Tus ${LIMITES.preguntasPorDia} preguntas gratis vuelven en ${formatWait(ms)}. Mientras tanto, descansa: lo que respondiste hoy ya quedó guardado.`;
+  };
+  update();
+  clearInterval(waitTimer);
+  waitTimer = setInterval(update, 30000);
+}
+document.getElementById('wait-premium').addEventListener('click', () => openPremiumModal('limite'));
+
+// Modos incluidos en el plan del usuario (los demás muestran el pop-up de Premium).
+function modeAllowed(mode) { return LIMITES.modos.includes(mode); }
+const MODE_NAMES = { spaced: 'Modo Clásico', fixed: 'Set', timed: 'Contrarreloj', random: 'Barajado', exam: 'Simulacro' };
+
 document.querySelectorAll('.mode-option').forEach(btn => {
   btn.addEventListener('click', () => {
+    if (!modeAllowed(btn.dataset.mode)) { openPremiumModal('modo', btn.dataset.mode); return; }
     document.querySelectorAll('.mode-option').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     setupMode = btn.dataset.mode;
     document.getElementById('config-fixed').style.display = (setupMode === 'fixed') ? 'block' : 'none';
     document.getElementById('config-timed').style.display = (setupMode === 'timed') ? 'block' : 'none';
+    updatePoolCount();
   });
 });
 document.querySelector('.mode-option[data-mode="spaced"]').classList.add('active');
+document.querySelectorAll('.mode-option').forEach(btn => {
+  if (modeAllowed(btn.dataset.mode)) return;
+  btn.classList.add('locked');
+  btn.querySelector('.mode-name').insertAdjacentHTML('beforeend', ' <span class="premium-tag">Premium</span>');
+});
 
 function renderGlobalStats() {
   let respondidas = 0, acertadas = 0, falladas = 0, dominadas = 0;
@@ -261,7 +387,27 @@ function renderProgressPanel() {
   // Sin racha no se muestra el panel (evita una barra vacía).
   if (streak <= 0) { panel.style.display = 'none'; return; }
   panel.style.display = 'block';
-  document.getElementById('streak-badge').innerHTML = `<span class="flame">🔥</span> ${streak} día${streak === 1 ? '' : 's'} seguidos`;
+  const etapa = flameStage(streak);
+  const sig = FLAME_STAGES.find(s => s.desde > streak);
+  // Crece de a poco con cada día (hasta 60 días) además del salto de cada etapa.
+  const size = 1 + Math.min(streak, 60) * 0.012;
+  document.getElementById('streak-badge').innerHTML = `
+    <span class="flame-wrap flame-${etapa.id}" style="--flame-size:${size.toFixed(3)}"><span class="flame">🔥</span></span>
+    <span class="streak-text">${streak} día${streak === 1 ? '' : 's'} seguidos</span>
+    ${sig ? `<span class="streak-next">${sig.desde - streak === 1 ? 'mañana' : `en ${sig.desde - streak} días`}: ${sig.nombre}</span>` : ''}`;
+}
+
+// Etapas del fuego de la racha: cambia color, brillo y velocidad.
+const FLAME_STAGES = [
+  { id: 'chispa',  desde: 1,  nombre: 'chispa' },
+  { id: 'fogata',  desde: 3,  nombre: 'fogata' },
+  { id: 'rojo',    desde: 7,  nombre: 'fuego rojo' },
+  { id: 'violeta', desde: 14, nombre: 'fuego violeta' },
+  { id: 'azul',    desde: 30, nombre: 'fuego azul' },
+  { id: 'blanco',  desde: 60, nombre: 'fuego blanco' },
+];
+function flameStage(streak) {
+  return FLAME_STAGES.filter(s => streak >= s.desde).pop();
 }
 
 // ---- Banner de diagnóstico inicial (solo si nunca se ha completado una sesión) ----
@@ -274,7 +420,6 @@ function renderDiagnosticBanner() {
 function startDiagnostic() {
   setupEjes = new Set(EJES);
   setupDificultad = 'mezcla';
-  setupFuente = 'todas';
   setupMode = 'fixed';
   setupCount = 10;
   setupBonus = false;
@@ -287,6 +432,8 @@ updatePoolCount();
 renderGlobalStats();
 renderProgressPanel();
 renderDiagnosticBanner();
+// Si el cupo gratis está agotado, la app abre directo en la pantalla de espera.
+if (dailyLimitReached()) showWaitScreen();
 
 document.getElementById('reset-btn').addEventListener('click', () => {
   if (confirm('¿Reiniciar todo tu progreso guardado?')) {
@@ -360,6 +507,9 @@ document.getElementById('import-file').addEventListener('change', (e) => {
 let session = null; // { mode, pool, queue, index, answered, correct, timerEnd, timerInterval, results: [] }
 
 function startSession(isDiagnostic) {
+  // El diagnóstico inicial usa un Set de 10 interno: se permite en el plan gratis.
+  if (!isDiagnostic && !modeAllowed(setupMode)) { openPremiumModal('modo', setupMode); return; }
+  if (dailyLimitReached()) { openLimitModal(); return; }
   const pool = (setupMode === 'exam') ? NORMAL_QUESTIONS.slice() : currentPool();
   if (pool.length === 0) return;
 
@@ -502,6 +652,12 @@ function nextQuestion() {
     finishSession();
     return;
   }
+  // Plan gratis: al llegar al cupo diario se cierra la sesión con su resultado.
+  if (dailyLimitReached()) {
+    session.limitReached = true;
+    finishSession();
+    return;
+  }
 
   session.current = (session.mode === 'spaced') ? pickSpacedQuestion() : session.queue[session.index];
   session.lastId = session.current.id;
@@ -513,11 +669,6 @@ function nextQuestion() {
   ejeEl.textContent = session.current.eje;
   ejeEl.style.color = color;
   document.getElementById('q-code-badge').textContent = session.current.code ? ('#' + session.current.code) : '';
-  const srcEl = document.getElementById('q-src-badge');
-  srcEl.textContent = FUENTE_LABEL[session.current.fuente] || session.current.fuente || '';
-  srcEl.className = 'src-badge' + (session.current.fuente ? ' src-' + session.current.fuente.toLowerCase() : '');
-  srcEl.title = session.current.fuenteDetalle || '';
-  srcEl.style.display = session.current.fuente ? 'inline-flex' : 'none';
   document.getElementById('q-text').textContent = session.current.question;
   const qImg = document.getElementById('q-image');
   if (session.current.image) {
@@ -598,6 +749,22 @@ function setupQuestionChat(q, optExps) {
   let history = [];
   let busy = false;
 
+  // Chat bloqueado: sin sesión o sin plan que lo incluya.
+  const lockedMsg = !LIMITES.chat
+    ? 'El chat con IA es parte de Premium.'
+    : (!currentUser ? 'Inicia sesión para usar el chat.' : null);
+  if (lockedMsg) {
+    toggleBtn.insertAdjacentHTML('beforeend', ' <span class="premium-tag">Premium</span>');
+    toggleBtn.addEventListener('click', () => {
+      if (!LIMITES.chat) { openPremiumModal('chat'); return; }
+      box.style.display = box.style.display !== 'none' ? 'none' : 'block';
+      hintEl.textContent = lockedMsg;
+      input.disabled = true;
+      sendBtn.disabled = true;
+    });
+    return;
+  }
+
   toggleBtn.addEventListener('click', () => {
     const open = box.style.display !== 'none';
     box.style.display = open ? 'none' : 'block';
@@ -635,25 +802,16 @@ function setupQuestionChat(q, optExps) {
     pending.classList.add('pending');
 
     try {
-      const res = await fetch('/.netlify/functions/chat', {
+      // Solo se manda el id: el servidor busca la pregunta en el banco.
+      const res = await fetch('/api/chat', {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({
-          eje: q.eje,
-          code: q.code,
-          question: q.question,
-          options: q.options,
-          correct: q.correct,
-          explanation: q.explanation,
-          optionExplanations: optExps,
-          message: text,
-          history: history
-        })
+        headers: { 'content-type': 'application/json', ...(await authHeaders(currentUser)) },
+        body: JSON.stringify({ id: q.id, message: text, history })
       });
       const data = await res.json().catch(() => ({}));
       pending.remove();
       if (!res.ok || !data.reply) {
-        addMessage('bot', 'No pude responder en este momento. Intenta de nuevo más tarde.').classList.add('error');
+        addMessage('bot', data.message || 'No pude responder en este momento. Intenta de nuevo más tarde.').classList.add('error');
       } else {
         addMessage('bot', data.reply);
         history.push({ role: 'user', text });
@@ -697,6 +855,7 @@ function onConfirm() {
   } else {
     session.normalAnswered++;
     if (isCorrect) session.normalCorrect++;
+    countAnsweredToday();
   }
 
   const entry = getEntry(q.id);
@@ -764,9 +923,11 @@ document.getElementById('exit-btn').addEventListener('click', () => {
   document.getElementById('practice-screen').style.display = 'none';
   document.getElementById('setup-screen').style.display = 'block';
   renderGlobalStats();
+  updatePoolCount();
+  if (dailyLimitReached()) showWaitScreen();
 });
 
-document.getElementById('start-btn').addEventListener('click', startSession);
+document.getElementById('start-btn').addEventListener('click', () => startSession(false));
 
 // ==========================================================
 // PANTALLA 3: RESULTADOS
@@ -832,6 +993,16 @@ function finishSession() {
     diagBox.style.display = 'none';
   }
 
+  // ---- Plan gratis: aviso de cupo diario alcanzado ----
+  const limitNote = document.getElementById('limit-note');
+  if (session.limitReached) {
+    limitNote.textContent = `Alcanzaste tu límite de hoy. Tus preguntas vuelven en ${formatWait(msUntilReset())}.`;
+    limitNote.style.display = 'block';
+    openLimitModal();
+  } else {
+    limitNote.style.display = 'none';
+  }
+
   // ---- Desglose de preguntas falladas ----
   const missedEl = document.getElementById('missed-list');
   if (session.missed.length > 0) {
@@ -846,7 +1017,7 @@ function finishSession() {
         const rightExp = optExps ? optExps[q.correct] : (q.explanation || '');
         return `
           <div class="missed-item">
-            <div class="missed-eje" style="color:${color}">${q.eje}${q.code ? ` <span class="code-badge">#${q.code}</span>` : ''}${q.fuente ? ` <span class="src-badge src-${q.fuente.toLowerCase()}">${FUENTE_LABEL[q.fuente] || q.fuente}</span>` : ''}${q.bonus ? ' <span class="bonus-badge">⭐ Bonus</span>' : ''}</div>
+            <div class="missed-eje" style="color:${color}">${q.eje}${q.code ? ` <span class="code-badge">#${q.code}</span>` : ''}${q.bonus ? ' <span class="bonus-badge">⭐ Bonus</span>' : ''}</div>
             <div class="missed-q">${q.question}</div>
             <div class="missed-answers">
               <div class="wrong-ans">Tu respuesta (${LETTERS[m.selected]}): ${tuResp}</div>
@@ -869,6 +1040,7 @@ document.getElementById('results-again-btn').addEventListener('click', () => {
   renderProgressPanel();
   renderDiagnosticBanner();
   updatePoolCount();
+  if (dailyLimitReached()) showWaitScreen();
 });
 
 // ==========================================================
@@ -975,16 +1147,23 @@ function renderAccountBar() {
     bar.innerHTML = `<div class="account-info"><span>Verificando sesión…</span></div>`;
     return;
   }
+  const planTag = IS_PREMIUM
+    ? '<span class="plan-tag premium">Premium</span>'
+    : '<span class="plan-tag">Plan gratis</span>';
   if (currentUser) {
     bar.innerHTML = `
       <div class="account-info">
-        <span>👤 ${currentUser.email || 'tu cuenta de Google'}</span>
+        <span>👤 ${currentUser.email || 'tu cuenta de Google'} ${planTag}</span>
         <button class="logout-link" id="logout-btn">Cerrar sesión</button>
       </div>`;
     document.getElementById('logout-btn').addEventListener('click', () => signOut(auth));
   } else {
     bar.innerHTML = `<button id="login-open-btn">Iniciar sesión para guardar tu progreso en la nube</button>`;
     document.getElementById('login-open-btn').addEventListener('click', openAuthModal);
+  }
+  if (!IS_PREMIUM) {
+    bar.insertAdjacentHTML('beforeend', '<button class="see-premium-btn" id="see-premium-btn">Ver planes Premium</button>');
+    document.getElementById('see-premium-btn').addEventListener('click', () => openPremiumModal());
   }
 }
 
@@ -1074,6 +1253,10 @@ onAuthStateChanged(auth, async (user) => {
   if (user) {
     await handleLogin(user.uid);
   }
+  // Si cambió la cuenta respecto de la que se usó para pedir el banco (inició o
+  // cerró sesión), se recarga para traer las preguntas de su plan.
+  const uid = user ? user.uid : null;
+  if (uid !== bankUid) location.reload();
 });
 
 renderAccountBar();

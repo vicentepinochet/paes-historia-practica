@@ -74,8 +74,8 @@ for (const q of all) {
   }
 
   if (q.image) {
-    if (/^data:/.test(q.image)) err(q, 'imagen incrustada: guárdala como archivo en data/images/');
-    else if (!fs.existsSync(path.join(root, q.image))) err(q, `no existe la imagen ${q.image}`);
+    if (/^data:/.test(q.image)) err(q, 'imagen incrustada: guárdala como archivo en public/img/');
+    else if (!fs.existsSync(path.join(root, 'public', q.image))) err(q, `no existe la imagen public/${q.image}`);
     if (!q.imageAlt) err(q, 'tiene imagen pero no imageAlt');
   }
 
@@ -89,6 +89,18 @@ for (const q of all) {
   }
   const texto = [q.question, ...q.options].join(' ');
   if (SIGLO_ARABIGO.test(texto)) warnings.siglo.push(q.code);
+}
+
+// ---- Plan gratis (config/planes.json) ----
+const planesPath = path.join(root, 'config', 'planes.json');
+if (fs.existsSync(planesPath)) {
+  const gratis = (JSON.parse(fs.readFileSync(planesPath, 'utf8')).gratis || {}).preguntas || [];
+  if (new Set(gratis).size !== gratis.length) errors.push('config/planes.json: hay ids repetidos en gratis.preguntas');
+  gratis.forEach(id => {
+    if (!ids.has(id)) errors.push(`config/planes.json: el id ${id} del plan gratis no existe en el banco`);
+    else if (ids.get(id).bonus) errors.push(`config/planes.json: el id ${id} del plan gratis es bonus`);
+  });
+  console.log(`Plan gratis: ${gratis.length} preguntas.`);
 }
 
 // ---- Reporte ----

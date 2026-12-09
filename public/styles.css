@@ -153,15 +153,65 @@ body {
 .verdict.no { color: var(--wrong); }
 .explanation { font-size: 0.93rem; color: var(--ink-2); line-height: 1.55; }
 
-/* ---------- FUENTE DE LA PREGUNTA ---------- */
-.src-badge {
-  display: inline-flex; align-items: center;
-  font-size: 0.68rem; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase;
-  border-radius: 999px; padding: 2px 9px; border: 1px solid var(--line);
-  color: var(--ink-soft); background: transparent;
+
+/* Plan gratis / Premium */
+.premium-tag, .plan-tag {
+  display: inline-flex; align-items: center; vertical-align: middle;
+  font-size: 0.66rem; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase;
+  border-radius: 999px; padding: 1px 8px; margin-left: 4px;
+  color: #8a5a00; border: 1px solid #c68a1f; background: rgba(198,138,31,0.10);
 }
-.src-badge.src-demre { color: #1d6fd1; border-color: #1d6fd1; background: rgba(29,111,209,0.10); }
-.src-badge.src-preu { color: #8a5a00; border-color: #c68a1f; background: rgba(198,138,31,0.10); }
+.plan-tag { color: var(--ink-soft); border-color: var(--line); background: var(--paper-2); }
+.mode-option.locked { opacity: 0.75; }
+.mode-option.locked:hover { border-color: #c68a1f; }
+.account-bar .see-premium-btn {
+  background: rgba(198,138,31,0.10); color: #8a5a00; border: 1px solid #c68a1f; text-decoration: none;
+  border-radius: 999px; padding: 7px 18px; font-family: var(--font-body); font-weight: 700; font-size: 0.85rem; cursor: pointer;
+}
+.account-bar .see-premium-btn:hover { background: rgba(198,138,31,0.18); }
+.premium-link { color: #8a5a00; font-weight: 700; }
+
+/* ---- Aviso de límite y pantalla de espera ---- */
+.limit-card, .wait-card { text-align: center; }
+.limit-card { max-width: 400px; }
+.wait-card {
+  background: var(--paper-2); border-radius: 20px; padding: 40px 28px; margin: 40px auto; max-width: 420px;
+}
+.limit-icon { font-size: 2.6rem; margin-bottom: 8px; }
+.limit-text { color: var(--ink-soft); font-size: 0.95rem; margin: 10px 0 22px; line-height: 1.5; }
+.start-btn.premium-cta { background: #c68a1f; }
+.start-btn.premium-cta:hover:not(:disabled) { background: #a8741a; }
+.limit-wait-btn {
+  width: 100%; margin-top: 10px; padding: 14px; border-radius: 14px; border: 2px solid var(--line);
+  background: transparent; color: var(--ink); font-family: var(--font-display); font-weight: 700; font-size: 1rem; cursor: pointer;
+}
+.limit-wait-btn:hover { border-color: var(--ink-soft); }
+
+/* ---- Pop-up de planes ---- */
+.premium-card { max-width: 460px; max-height: calc(100vh - 40px); overflow-y: auto; }
+.premium-reason {
+  background: rgba(198,138,31,0.12); color: #8a5a00; border-radius: 10px;
+  padding: 8px 12px; font-size: 0.85rem; font-weight: 600; margin: 0 24px 14px 0;
+}
+.premium-title { font-family: var(--font-display); font-weight: 800; font-size: 1.45rem; color: var(--ink); }
+.premium-sub { color: var(--ink-soft); font-size: 0.9rem; margin: 4px 0 16px; }
+.plan-compare { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-bottom: 16px; }
+.plan-compare th { font-family: var(--font-display); font-size: 0.85rem; text-align: center; padding: 6px 4px; color: var(--ink-soft); }
+.plan-compare th.col-premium { color: #8a5a00; }
+.plan-compare td { padding: 8px 4px; border-top: 1px solid var(--line); text-align: center; color: var(--ink); }
+.plan-compare td:first-child { text-align: left; font-weight: 600; }
+.plan-compare td.col-premium { background: rgba(198,138,31,0.07); }
+.plan-compare .ok { color: var(--correct, #2e9e5b); font-weight: 800; }
+.plan-compare .no { color: var(--ink-soft); }
+.plan-compare small { color: var(--ink-soft); font-weight: 500; }
+.price-list { display: grid; gap: 10px; margin-bottom: 14px; }
+.price-card { border: 2px solid #c68a1f; border-radius: 14px; padding: 12px 14px; background: white; }
+.price-name { font-weight: 700; font-size: 0.85rem; color: #8a5a00; text-transform: uppercase; letter-spacing: 0.03em; }
+.price-amount { font-family: var(--font-display); font-weight: 800; font-size: 1.6rem; color: var(--ink); }
+.price-amount small { font-size: 0.85rem; font-weight: 600; color: var(--ink-soft); }
+.price-detail { font-size: 0.8rem; color: var(--ink-soft); }
+.premium-foot { font-size: 0.75rem; color: var(--ink-soft); text-align: center; margin-top: 10px; }
+.plan-tag.premium { color: #8a5a00; border-color: #c68a1f; background: rgba(198,138,31,0.10); }
 
 /* ---------- BONUS ---------- */
 .bonus-badge {
@@ -269,7 +319,6 @@ body {
 .chip:hover { border-color: var(--select); }
 .chip.active { background: var(--ink); border-color: var(--ink); color: var(--paper); }
 .chip.eje-chip.active { color: white; }
-#fuente-chips .chip.active { background: #1c8fcb; border-color: #1c8fcb; color: white; }
 #dificultad-chips .chip.active { background: #1c8fcb; border-color: #1c8fcb; color: white; }
 
 .mode-list { display: flex; flex-direction: column; gap: 10px; }
@@ -360,6 +409,45 @@ body {
   display: inline-block; animation: flicker 2.4s ease-in-out infinite;
   transform-origin: bottom center;
 }
+
+/* ---- Fuego de la racha: crece con los días y cambia por etapas ---- */
+.streak-badge { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.flame-wrap {
+  --flame-size: 1; --flame-speed: 2.4s; --flame-filter: none; --flame-glow: transparent;
+  display: inline-flex; align-items: flex-end; justify-content: center;
+  font-size: calc(1.15rem * var(--flame-size));
+  line-height: 1;
+  filter: var(--flame-filter) drop-shadow(0 0 6px var(--flame-glow));
+  transition: font-size 0.6s ease;
+}
+.flame-wrap .flame { animation-duration: var(--flame-speed); }
+.streak-text { white-space: nowrap; }
+.streak-next {
+  font-family: var(--font-body, inherit); font-weight: 500; font-size: 0.75rem;
+  color: var(--ink-soft); white-space: nowrap;
+}
+
+/* 1-2 días: chispa, pequeña y tranquila */
+.flame-chispa  { --flame-speed: 2.6s; --flame-filter: saturate(0.85) brightness(1.05); }
+/* 3-6 días: fogata, más viva */
+.flame-fogata  { --flame-speed: 2.0s; --flame-glow: rgba(255,150,0,0.55); }
+/* 7-13 días: rojo intenso */
+.flame-rojo    { --flame-speed: 1.6s; --flame-filter: hue-rotate(-18deg) saturate(1.6) brightness(0.92); --flame-glow: rgba(230,40,0,0.65); }
+/* 14-29 días: violeta, más oscuro */
+.flame-violeta { --flame-speed: 1.3s; --flame-filter: hue-rotate(-70deg) saturate(1.7) brightness(0.85); --flame-glow: rgba(170,40,220,0.7); }
+/* 30-59 días: azul */
+.flame-azul    { --flame-speed: 1.1s; --flame-filter: hue-rotate(185deg) saturate(1.8) brightness(1.05); --flame-glow: rgba(40,140,255,0.8); }
+/* 60+ días: blanco, el máximo */
+.flame-blanco  { --flame-speed: 0.9s; --flame-filter: saturate(0.25) brightness(1.6); --flame-glow: rgba(160,220,255,0.95); }
+.flame-azul .flame, .flame-blanco .flame { animation-name: flicker, pulse-glow; animation-duration: var(--flame-speed), 2.2s; animation-iteration-count: infinite; }
+@keyframes pulse-glow {
+  0%, 100% { filter: brightness(1); }
+  50%      { filter: brightness(1.35); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flame, .flame-wrap .flame { animation: none; }
+}
 @keyframes flicker {
   0%, 100% { transform: scale(1) rotate(-2deg); filter: brightness(1); }
   25%      { transform: scale(1.08) rotate(2deg); filter: brightness(1.15); }
@@ -413,7 +501,7 @@ body {
 }
 
 /* ---------- CUENTA / LOGIN ---------- */
-.account-bar { display: flex; justify-content: center; margin-bottom: 18px; }
+.account-bar { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-bottom: 18px; }
 .account-bar button {
   background: none; border: none; color: var(--select); font-family: var(--font-body);
   font-weight: 600; font-size: 0.85rem; cursor: pointer; text-decoration: underline;

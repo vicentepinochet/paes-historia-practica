@@ -5,5 +5,9 @@
   "scripts": {
     "validate": "node tools/validate-bank.js",
     "serve": "node tools/serve.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.19.0",
+    "firebase-admin": "^14.6.0"
   }
 }

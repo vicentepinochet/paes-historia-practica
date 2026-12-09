@@ -4020,7 +4020,7 @@
   "dificultad": "moderada",
   "fuente": "Preu",
   "question": "El esquema muestra distintos servicios que entrega el Estado de bienestar. ¿Cuál fue su principal objetivo?",
-  "image": "data/images/t3.svg",
+  "image": "img/t3.svg",
   "imageAlt": "Esquema del Estado de bienestar: pensiones a los jubilados, subsidios a viviendas básicas, atención sanitaria, transporte público y educación pública",
   "options": [
    "Regular los capitales privados para limitar la inversión de las grandes empresas y proteger a los pequeños productores",
@@ -4132,7 +4132,7 @@
   "dificultad": "moderada",
   "fuente": "Preu",
   "question": "Las imágenes muestran propaganda de los regímenes fascista, nazi y estalinista. ¿Qué elemento ideológico compartido por estos regímenes totalitarios se aprecia en ellas?",
-  "image": "data/images/t8.jpg",
+  "image": "img/t8.jpg",
   "imageAlt": "Propaganda de los regímenes fascista, nazi y estalinista",
   "options": [
    "La exaltación del nacionalismo racial, que fundaba la superioridad de un pueblo sobre los demás",
@@ -4332,7 +4332,7 @@
   "dificultad": "moderada",
   "fuente": "Preu",
   "question": "El afiche de la fotografía apela al estilo de vida americano («American Way»), definido como el de más alto nivel de vida en el mundo; sin embargo, la imagen evidencia los efectos de la profunda crisis iniciada en 1929. Entre los aspectos que marcaron al sistema económico del período de Entreguerras, es correcto señalar que:",
-  "image": "data/images/t17.jpg",
+  "image": "img/t17.jpg",
   "imageAlt": "Afiche «World's highest standard of living - There's no way like the American Way» sobre una fila de desempleados",
   "options": [
    "los ciclos recesivos provocaron graves efectos en la población, siendo las altas tasas de cesantía uno de los más importantes",
@@ -4686,7 +4686,7 @@
   "dificultad": "moderada",
   "fuente": "Preu",
   "question": "El totalitarismo es un sistema político e ideológico que se manifestó con mucha fuerza en la primera mitad del siglo XX. A partir de los conceptos propios de dicho sistema, ¿qué rasgo de los totalitarismos se evidencia en las fotografías precedentes?",
-  "image": "data/images/t33.jpg",
+  "image": "img/t33.jpg",
   "imageAlt": "Fotografías de un acto de masas nazi y de un retrato gigante de Stalin",
   "options": [
    "El aspecto monumental de los actos de masas, que buscaba exaltar al régimen y a su líder",
@@ -4732,7 +4732,7 @@
   "dificultad": "moderada",
   "fuente": "Preu",
   "question": "La imagen corresponde al documental «El triunfo de la voluntad», de la cineasta Leni Riefenstahl, que fue utilizado como película de propaganda por el régimen nazi. ¿Cuál es uno de los elementos característicos de los sistemas totalitarios que está representado en esta imagen?",
-  "image": "data/images/t35.jpg",
+  "image": "img/t35.jpg",
   "imageAlt": "Fotografía de «El triunfo de la voluntad» (1935): masas en formación frente a estandartes con esvásticas",
   "options": [
    "El control estatal de los medios de comunicación, que impedía la circulación de noticias de la oposición",
@@ -6708,7 +6708,7 @@
   "fuente": "DEMRE",
   "fuenteDetalle": "PAES Invierno Admisión 2027 · Forma 121 · pregunta 38",
   "question": "Examina la siguiente imagen sobre el régimen populista de Getulio Vargas en Brasil, entre las décadas de 1930 y 1940:\n\nDepartamento de imprensa e Propaganda (Brasil) (1940). A Juventude no Estado Novo. [Dibujo]. Adaptada. (Departamento de imprenta y propaganda (Brasil) (1940). La juventud en el Estado nuevo).\n\nConsiderando el contexto de la época, ¿cuál es un aspecto del populismo latinoamericano que es correcto inferir de la imagen?",
-  "image": "data/images/i26_38.jpg",
+  "image": "img/i26_38.jpg",
   "imageAlt": "Dibujo de Getúlio Vargas hablando a una multitud de niños que sostienen banderas de Brasil",
   "options": [
    "El liderazgo paternalista encarnado en el presidente.",
@@ -8136,7 +8136,7 @@
   "fuente": "DEMRE",
   "fuenteDetalle": "PAES Invierno Admisión 2026 · Forma 121 · pregunta 35 · pregunta de piloto, no puntuada",
   "question": "Examina la siguiente imagen que muestra un conventillo en Santiago a principios del siglo XX:\n\nColección Biblioteca Nacional de Chile (1920). Interior de un conventillo [Lámina].\n\nA principios del siglo XX se experimentaron una serie de transformaciones en la sociedad chilena, producto de los procesos económicos desarrollados en el siglo anterior, los cuales impactaron en los diversos grupos de la sociedad. En este contexto, ¿cuál fue un impacto de estas transformaciones en los sectores populares que se evidencia en la imagen?",
-  "image": "data/images/i25_35.jpg",
+  "image": "img/i25_35.jpg",
   "imageAlt": "Fotografía de un patio de conventillo con viviendas a ambos lados y niños en el suelo",
   "options": [
    "El desarrollo de un movimiento de pobladores.",
@@ -8874,7 +8874,7 @@
   "fuente": "DEMRE",
   "fuenteDetalle": "PAES Invierno Admisión 2025 · Forma 121 · pregunta 2",
   "question": "Observa la siguiente caricatura referida al sistema electoral:\n\nMartín, F. (2014). Mensaje a la población [caricatura].\n\nLa imagen aborda críticamente la forma en que funcionan las democracias representativas. Al respecto, ¿cuál es el rasgo de este sistema político criticado por el autor de la caricatura?",
-  "image": "data/images/i24_2.jpg",
+  "image": "img/i24_2.jpg",
   "imageAlt": "Caricatura: dos megáfonos piden permanecer en los hogares hasta nuevas elecciones, y abajo un grupo de personas con carteles \"NO\" y \"BASTA\"",
   "options": [
    "La crítica por la baja participación ciudadana en las últimas elecciones.",
@@ -9727,7 +9727,7 @@
   "fuente": "DEMRE",
   "fuenteDetalle": "PAES Invierno Admisión 2025 · Forma 121 · pregunta 39",
   "question": "Examina la siguiente imagen de Adolf Hitler hacia 1936:\n\nManifestación del Partido Nazi [Fotografía]. (1936).\n\nLa fotografía muestra a Adolf Hitler en un desfile realizado durante su gobierno. Considerando el contexto histórico de la época, ¿cuál es una de las características de los totalitarismos evidenciada en la fotografía?",
-  "image": "data/images/i24_39.jpg",
+  "image": "img/i24_39.jpg",
   "imageAlt": "Fotografía de Hitler en un automóvil saludando a hombres uniformados que marchan entre banderas con esvástica",
   "options": [
    "La inversión del presupuesto en materia armamentística.",
