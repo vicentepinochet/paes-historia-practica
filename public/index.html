@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Práctica PAES — Historia</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ============ MODAL: INICIAR SESIÓN / CREAR CUENTA ============ -->
+  <div id="auth-modal" class="auth-modal">
+    <div class="auth-card">
+      <button class="auth-close" id="auth-close" aria-label="Cerrar">&times;</button>
+      <div class="setup-label" id="auth-title">Iniciar sesión</div>
+      <div class="auth-error" id="auth-error" style="display:none;"></div>
+      <input type="email" id="auth-email" class="auth-input" placeholder="Correo electrónico" autocomplete="email">
+      <input type="password" id="auth-password" class="auth-input" placeholder="Contraseña" autocomplete="current-password">
+      <button class="start-btn" id="auth-submit">Iniciar sesión</button>
+      <div class="auth-or">o</div>
+      <button class="auth-google-btn" id="auth-google">Continuar con Google</button>
+      <div class="auth-switch" id="auth-switch"></div>
+    </div>
+  </div>
+
+  <!-- ============ MODAL: PLANES (GRATIS vs PREMIUM) ============ -->
+  <div id="premium-modal" class="auth-modal" role="dialog" aria-modal="true" aria-labelledby="premium-title">
+    <div class="auth-card premium-card">
+      <button class="auth-close" id="premium-close" aria-label="Cerrar">&times;</button>
+      <div class="premium-reason" id="premium-reason"></div>
+      <div class="premium-title" id="premium-title">Pásate a Premium</div>
+      <div class="premium-sub">Practica todo el banco, sin tope diario y en todos los modos.</div>
+      <table class="plan-compare" id="plan-compare"></table>
+      <div class="price-list" id="price-list"></div>
+      <button class="start-btn" id="premium-buy" disabled>Pasar a Premium</button>
+      <div class="premium-foot">El pago se habilita muy pronto. Precios en pesos chilenos, IVA incluido.</div>
+    </div>
+  </div>
+
+  <!-- ============ MODAL: LÍMITE DIARIO ALCANZADO (plan gratis) ============ -->
+  <div id="limit-modal" class="auth-modal" role="dialog" aria-modal="true" aria-labelledby="limit-title">
+    <div class="auth-card limit-card">
+      <div class="limit-icon">⏳</div>
+      <div class="premium-title" id="limit-title">Alcanzaste tu límite de hoy</div>
+      <div class="limit-text" id="limit-text"></div>
+      <button class="start-btn premium-cta" id="limit-premium">Contratar Premium</button>
+      <button class="limit-wait-btn" id="limit-wait">Esperar</button>
+    </div>
+  </div>
+
+  <!-- ============ PANTALLA 1: INICIO / CONFIGURACIÓN ============ -->
+  <div id="setup-screen">
+    <div class="top" style="justify-content:center; text-align:center;">
+      <div>
+        <div class="title" style="color:#1c8fcb">Práctica Historia</div>
+        <div class="subtitle" style="color:#23261f">Preparación PAES — arma tu sesión</div>
+      </div>
+    </div>
+
+    <div id="account-bar" class="account-bar"></div>
+
+    <div id="progress-panel" class="progress-panel" style="display:none;">
+      <div class="progress-row">
+        <div class="streak-badge" id="streak-badge"></div>
+      </div>
+    </div>
+
+    <div id="diagnostic-banner" class="diagnostic-banner" style="display:none;">
+      <div class="diag-text">
+        <strong>¿Primera vez?</strong> Haz un diagnóstico rápido de 10 preguntas mixtas para saber con qué dificultad partir.
+      </div>
+      <button class="diag-btn" id="diag-btn">Hacer diagnóstico</button>
+    </div>
+
+    <div class="setup-card">
+      <div class="setup-section">
+        <div class="setup-label">Ejes a practicar</div>
+        <div class="chip-row" id="eje-chips"></div>
+      </div>
+
+      <div class="setup-section">
+        <div class="setup-label">Dificultad</div>
+        <div class="chip-row" id="dificultad-chips">
+          <button class="chip" data-val="mezcla">Mezcla</button>
+          <button class="chip" data-val="moderada">Moderada</button>
+          <button class="chip" data-val="dificil">Difícil</button>
+        </div>
+      </div>
+
+
+      <div class="setup-section">
+        <div class="setup-label">Preguntas bonus ⭐</div>
+        <div class="chip-row" id="bonus-chips">
+          <button class="chip" data-val="on">Con preguntas bonus</button>
+          <button class="chip" data-val="off">Sin preguntas bonus</button>
+        </div>
+        <div class="bonus-hint">Son pocas y aparecen al azar. Si las respondes bien, recuperan el puntaje que hayas perdido en preguntas normales falladas (sin superar el puntaje máximo). Siempre quedan claramente marcadas con la etiqueta BONUS.</div>
+      </div>
+
+      <div class="setup-section">
+        <div class="setup-label">Modo</div>
+        <div class="mode-list" id="mode-list">
+          <div class="mode-item">
+            <button class="mode-option" data-mode="spaced">
+              <span class="mode-name">Modo Clásico</span>
+              <span class="mode-desc">Repetición por error</span>
+              <span class="mode-more" data-info="Sesión sin fin — lo que fallas vuelve a aparecer más seguido.">i</span>
+            </button>
+          </div>
+
+          <div class="mode-item">
+            <button class="mode-option" data-mode="fixed">
+              <span class="mode-name">Set</span>
+              <span class="mode-desc">Cantidad fija de preguntas</span>
+              <span class="mode-more" data-info="Elige cuántas preguntas responder y revisa tu resultado al final.">i</span>
+            </button>
+            <div class="mode-config" id="config-fixed" style="display:none;">
+              <div class="setup-label">Cantidad de preguntas</div>
+              <div class="chip-row" id="count-chips">
+                <button class="chip" data-val="10">10</button>
+                <button class="chip" data-val="20">20</button>
+                <button class="chip" data-val="30">30</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="mode-item">
+            <button class="mode-option" data-mode="timed">
+              <span class="mode-name">Contrarreloj</span>
+              <span class="mode-desc">Contra el tiempo</span>
+              <span class="mode-more" data-info="Responde tantas como puedas antes de que se acabe el tiempo.">i</span>
+            </button>
+            <div class="mode-config" id="config-timed" style="display:none;">
+              <div class="setup-label">Minutos</div>
+              <div class="chip-row" id="time-chips">
+                <button class="chip" data-val="5">5</button>
+                <button class="chip" data-val="10">10</button>
+                <button class="chip" data-val="20">20</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="mode-item">
+            <button class="mode-option" data-mode="random">
+              <span class="mode-name">Barajado</span>
+              <span class="mode-desc">Ensayo aleatorio</span>
+              <span class="mode-more" data-info="Recorre una sola vez, sin repetición, todas las preguntas del filtro.">i</span>
+            </button>
+          </div>
+
+          <div class="mode-item">
+            <button class="mode-option" data-mode="exam">
+              <span class="mode-name">Simulacro</span>
+              <span class="mode-desc">Examen real completo</span>
+              <span class="mode-more" data-info="65 preguntas (o el total disponible), 120 minutos, mezclando todos los ejes — como el examen real. Ignora los filtros de eje/dificultad de arriba y te muestra tu puntaje PAES proyectado.">i</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="pool-count" id="pool-count">Cargando preguntas…</div>
+
+      <button class="start-btn" id="start-btn" disabled>Comenzar</button>
+    </div>
+
+    <div class="foot">
+      <span id="global-dominadas"></span>
+      <span class="foot-actions">
+        <button class="reset-btn" id="export-btn">Exportar</button>
+        <button class="reset-btn" id="import-btn">Importar</button>
+        <button class="reset-btn" id="reset-btn">Reiniciar progreso</button>
+      </span>
+      <input type="file" id="import-file" accept="application/json" style="display:none;">
+    </div>
+  </div>
+
+  <!-- ============ PANTALLA 2: PRÁCTICA ============ -->
+  <div id="practice-screen" style="display:none;">
+    <div class="top">
+      <button class="back-btn" id="exit-btn">← Salir</button>
+      <div class="stats" id="practice-topstats"></div>
+    </div>
+
+    <div class="mastery-row" id="mastery-row"></div>
+
+    <div class="card" id="question-card">
+      <div class="eje-row">
+        <div class="eje-group">
+          <span class="eje" id="q-eje"></span>
+          <span class="code-badge" id="q-code-badge"></span>        </div>
+        <span class="bonus-badge" id="q-bonus-badge" style="display:none;">⭐ Bonus</span>
+      </div>
+      <div class="question" id="q-text"></div>
+      <img id="q-image" class="q-image" alt="" style="display:none">
+      <div class="options" id="q-options"></div>
+      <button class="confirm-btn" id="confirm-btn" disabled>Confirmar respuesta</button>
+
+      <div class="feedback" id="feedback">
+        <div class="verdict" id="verdict"></div>
+        <div class="explanation" id="explanation"></div>
+        <button class="next-btn" id="next-btn">Siguiente pregunta</button>
+      </div>
+    </div>
+
+    <div class="foot">
+      <span id="session-count">0 respondidas esta sesión</span>
+    </div>
+  </div>
+
+  <!-- ============ PANTALLA 3: RESULTADOS ============ -->
+  <div id="results-screen" style="display:none;">
+    <div class="top">
+      <div class="title">Resultados</div>
+    </div>
+    <div class="results-card">
+      <div class="results-score" id="results-score"></div>
+      <div class="results-sub" id="results-sub"></div>
+      <div class="results-breakdown" id="results-breakdown"></div>
+      <div class="recovered-note" id="recovered-note" style="display:none;"></div>
+      <div id="paes-score-box" style="display:none;"></div>
+      <div id="diag-recommend" style="display:none;"></div>
+      <div id="limit-note" class="recovered-note" style="display:none;"></div>
+    </div>
+    <div id="missed-list" class="missed-list"></div>
+    <button class="start-btn" id="results-again-btn">Volver al inicio</button>
+  </div>
+
+  <!-- ============ PANTALLA 4: ESPERA (cupo gratis agotado) ============ -->
+  <div id="wait-screen" style="display:none;">
+    <div class="wait-card">
+      <div class="limit-icon">🌙</div>
+      <div class="premium-title">Nos vemos pronto</div>
+      <div class="limit-text" id="wait-text"></div>
+      <button class="limit-wait-btn" id="wait-premium">Ver planes Premium</button>
+    </div>
+  </div>
+
+</div>
+
+<script type="module" src="app.js"></script>
+
+</body>
+</html>

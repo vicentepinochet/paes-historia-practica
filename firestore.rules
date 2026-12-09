@@ -1,0 +1,26 @@
+rules_version = '2';
+// Reglas de seguridad de Firestore (proyecto practica-historia).
+// Este archivo es la referencia: se publican a mano en la consola de Firebase
+// (Firestore Database → Reglas). Confirmar con Vicente antes de publicarlas.
+//
+// - Cada usuario solo lee/escribe su propio progreso e historial.
+// - El estado premium (entitlements) y los contadores de uso (usage) los
+//   escribe SOLO el servidor (Firebase Admin), que no pasa por estas reglas.
+// - Todo lo demás queda cerrado.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+      match /history/{h} {
+        allow read, write: if request.auth != null && request.auth.uid == uid;
+      }
+    }
+    match /entitlements/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

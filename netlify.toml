@@ -1,3 +1,15 @@
 [build]
-  publish = "."
+  # Solo se publica public/. El banco (data/) y la configuración (config/)
+  # NO quedan en la web: los entrega la función /api/questions según el plan.
+  publish = "public"
   functions = "netlify/functions"
+
+[functions]
+  node_bundler = "esbuild"
+  # firebase-admin no se empaqueta bien con esbuild: se instala aparte.
+  external_node_modules = ["firebase-admin"]
+
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/:splat"
+  status = 200
