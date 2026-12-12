@@ -472,15 +472,21 @@ function renderRanking() {
   // Premio y datos del periodo.
   const premios = reglas.premios || {};
   document.getElementById('rk-prize').innerHTML = `🎁 ${escapeHtml(rankingTab === 'mes' ? (premios.mes || '') : (premios.racha || ''))}`;
-  let meta = '';
+  const partes = [];
   if (rankingTab === 'mes' && d.cierreMes) {
     const [y, m, dd] = d.cierreMes.split('-').map(Number);
-    meta = `Ranking de ${MESES[m - 1]} · cierra el ${dd} de ${MESES[m - 1]}`;
-  } else if (rankingTab === 'racha' && reglas.temporada) {
-    meta = `${escapeHtml(reglas.temporada.nombre)} · cierra al rendir la PAES${reglas.temporada.cierre ? ` (${escapeHtml(reglas.temporada.cierre)})` : ''}`;
+    partes.push(`Ranking de ${MESES[m - 1]} · cierra el ${dd} de ${MESES[m - 1]}`);
   }
-  if (!demo) meta += ` · ${tabla.participantes} participante${tabla.participantes === 1 ? '' : 's'}`;
-  document.getElementById('rk-meta').innerHTML = meta;
+  if (!demo) partes.push(`${tabla.participantes} participante${tabla.participantes === 1 ? '' : 's'}`);
+  const metaEl = document.getElementById('rk-meta');
+  metaEl.innerHTML = partes.join(' · ');
+  metaEl.style.display = partes.length ? '' : 'none';
+  // La temporada va al fondo de la pantalla, sobre los links legales.
+  const seasonEl = document.getElementById('rk-season');
+  seasonEl.innerHTML = rankingTab === 'racha' && reglas.temporada
+    ? `${escapeHtml(reglas.temporada.nombre)} · cierra al rendir la PAES${reglas.temporada.cierre ? ` (${escapeHtml(reglas.temporada.cierre)})` : ''}`
+    : '';
+  seasonEl.style.display = seasonEl.innerHTML ? '' : 'none';
 
   // Podio (2° - 1° - 3°) y resto de la lista.
   const top = tabla.top || [];

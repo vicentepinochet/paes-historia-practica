@@ -193,6 +193,8 @@ body {
 .rk-demo { background: rgba(74,127,214,0.10); color: #2f5ea8; border-radius: 10px; padding: 9px 12px; font-size: 0.82rem; font-weight: 600; margin-bottom: 12px; text-align: center; }
 .rk-prize { background: rgba(198,138,31,0.12); color: #8a5a00; border-radius: 12px; padding: 10px 14px; font-weight: 700; font-size: 0.9rem; text-align: center; }
 .rk-meta { text-align: center; color: var(--ink-soft); font-size: 0.8rem; margin: 8px 0 16px; }
+.rk-prize + .rk-meta[style*="none"] + .rk-podium { margin-top: 16px; }
+.rk-season { text-align: center; color: var(--ink-soft); font-size: 0.8rem; margin-top: 18px; }
 
 .rk-podium { display: grid; grid-template-columns: 1fr 1fr 1fr; align-items: end; gap: 8px; margin-bottom: 14px; }
 .rk-step { text-align: center; }
