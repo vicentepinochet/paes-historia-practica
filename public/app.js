@@ -542,7 +542,7 @@ function renderRankingRules(r) {
     <tr><td>${t.hasta ? `${t.desde} a ${t.hasta}` : `${t.desde} o más`}</td><td>${t.minimo}</td><td>${t.soloPremium ? '<span class="premium-tag">Premium</span>' : ''}</td></tr>`).join('');
   document.getElementById('rk-rules').innerHTML = `
     <p><b>Puntos:</b> pregunta moderada correcta <b>+${fmtNum(p.moderada)}</b>, difícil correcta <b>+${fmtNum(p.dificil)}</b>, error <b>${fmtNum(p.error)}</b>.</p>
-    <p><b>Preguntas bonus ⭐:</b> valen el doble que una difícil: correcta <b>+${fmtNum(p.dificil * (p.bonusMultiplicador || 2))}</b>, error <b>${fmtNum(p.error * (p.bonusMultiplicador || 2))}</b>.</p>
+    <p><b>Bonus ⭐:</b> puntúan doble. <b>+${fmtNum(p.dificil * (p.bonusMultiplicador || 2))}</b> correcta, <b>${fmtNum(p.error * (p.bonusMultiplicador || 2))}</b> mala.</p>
     <p><b>Qué cuenta:</b> cada día cuentan hasta <b>${c.gratis}</b> respuestas en el plan gratis y <b>${c.premium}</b> en Premium, elegidas al azar entre todas las que diste ese día. Necesitas al menos <b>${c.minimo}</b> respuestas para que el día sume.</p>
     <p><b>Juego limpio:</b> las respuestas demasiado rápidas o con patrones raros no cuentan.</p>
     <p class="rk-warn">📶 <b>Sin internet no se suman puntos.</b> Puedes practicar sin conexión, pero esas respuestas no cuentan para el ranking ni para tu racha de temporada. Para competir, responde con internet y con tu sesión iniciada.</p>
