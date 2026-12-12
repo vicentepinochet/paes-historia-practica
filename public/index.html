@@ -84,6 +84,12 @@
 
     <div id="account-bar" class="account-bar"></div>
 
+    <button class="ranking-entry" id="ranking-open">
+      <span class="ranking-entry-icon">🏆</span>
+      <span><b>Ranking del mes</b><small>Los 3 primeros ganan 1 mes de Premium</small></span>
+      <span class="ranking-entry-arrow">›</span>
+    </button>
+
     <div id="progress-panel" class="progress-panel" style="display:none;">
       <div class="progress-row">
         <div class="streak-badge" id="streak-badge"></div>
@@ -248,6 +254,29 @@
     </div>
     <div id="missed-list" class="missed-list"></div>
     <button class="start-btn" id="results-again-btn">Volver al inicio</button>
+  </div>
+
+  <!-- ============ PANTALLA 5: RANKING (público) ============ -->
+  <div id="ranking-screen" style="display:none;">
+    <button class="rk-back" id="ranking-back">← Volver</button>
+    <div class="rk-head">
+      <div class="title" style="color:#1c8fcb">Ranking</div>
+      <div class="subtitle">Compite con estudiantes de todo Chile</div>
+    </div>
+    <div class="rk-tabs" role="tablist">
+      <button class="rk-tab active" data-tab="mes" role="tab">Este mes</button>
+      <button class="rk-tab" data-tab="racha" role="tab">Racha de temporada</button>
+    </div>
+    <div class="rk-demo" id="rk-demo" style="display:none;">Vista de ejemplo: así se verá el ranking. Los nombres y puntajes no son reales; el ranking oficial parte con la beta.</div>
+    <div class="rk-prize" id="rk-prize"></div>
+    <div class="rk-meta" id="rk-meta"></div>
+    <div class="rk-podium" id="rk-podium"></div>
+    <ol class="rk-list" id="rk-list"></ol>
+    <div class="rk-me" id="rk-me"></div>
+    <details class="rk-rules">
+      <summary>¿Cómo se suman puntos?</summary>
+      <div id="rk-rules"></div>
+    </details>
   </div>
 
   <!-- ============ PANTALLA 4: ESPERA (cupo gratis agotado) ============ -->

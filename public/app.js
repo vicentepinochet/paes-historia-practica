@@ -419,6 +419,133 @@ function showPaymentNotice(text, kind) {
   el.textContent = text;
   document.getElementById('setup-screen').prepend(el);
 }
+// ---- Ranking (público: cualquiera puede verlo) ----
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+// Vista de ejemplo mientras no existan puntajes reales (se marca en pantalla como ejemplo).
+const RANKING_EJEMPLO = {
+  mes: ['HistoriaFan', 'la_cami', 'tomi.paes', 'Bernardita', 'joaco_2027', 'pipe', 'Feña', 'vale.h', 'Martu', 'Seba_R']
+    .map((apodo, i) => ({ pos: i + 1, apodo, valor: [412, 388.5, 351, 322, 297.5, 260, 241, 219.5, 188, 162][i] })),
+  racha: ['Martu', 'HistoriaFan', 'joaco_2027', 'la_cami', 'Feña', 'vale.h', 'pipe', 'tomi.paes']
+    .map((apodo, i) => ({ pos: i + 1, apodo, valor: [64, 58, 47, 41, 33, 26, 19, 12][i] })),
+};
+let rankingData = null;
+let rankingTab = 'mes';
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+
+function fmtValor(tab, v) {
+  if (tab === 'racha') return `${v} día${v === 1 ? '' : 's'}`;
+  return `${Number(v).toLocaleString('es-CL', { maximumFractionDigits: 1 })} pts`;
+}
+
+async function openRanking() {
+  ['setup-screen', 'practice-screen', 'results-screen', 'ranking-screen'].forEach(id => document.getElementById(id).style.display = 'none');
+  document.getElementById('ranking-screen').style.display = 'block';
+  window.scrollTo(0, 0);
+  document.getElementById('rk-list').innerHTML = '<li class="rk-loading">Cargando ranking…</li>';
+  document.getElementById('rk-podium').innerHTML = '';
+  try {
+    const res = await fetch('/api/ranking', { headers: await authHeaders(currentUser), cache: 'no-store' });
+    rankingData = await res.json();
+  } catch (e) {
+    rankingData = { disponible: false, error: true };
+  }
+  renderRanking();
+}
+function closeRanking() {
+  document.getElementById('ranking-screen').style.display = 'none';
+  document.getElementById('setup-screen').style.display = '';
+  window.scrollTo(0, 0);
+}
+
+function renderRanking() {
+  const d = rankingData || {};
+  const demo = !d.disponible;
+  const reglas = d.reglas || {};
+  document.getElementById('rk-demo').style.display = demo ? 'block' : 'none';
+
+  const tabla = demo
+    ? { top: RANKING_EJEMPLO[rankingTab], yo: null, participantes: RANKING_EJEMPLO[rankingTab].length }
+    : (rankingTab === 'mes' ? d.mesTabla : d.rachaTabla) || { top: [], yo: null, participantes: 0 };
+
+  // Premio y datos del periodo.
+  const premios = reglas.premios || {};
+  document.getElementById('rk-prize').innerHTML = `🎁 ${escapeHtml(rankingTab === 'mes' ? (premios.mes || '') : (premios.racha || ''))}`;
+  let meta = '';
+  if (rankingTab === 'mes' && d.cierreMes) {
+    const [y, m, dd] = d.cierreMes.split('-').map(Number);
+    meta = `Ranking de ${MESES[m - 1]} · cierra el ${dd} de ${MESES[m - 1]}`;
+  } else if (rankingTab === 'racha' && reglas.temporada) {
+    meta = `${escapeHtml(reglas.temporada.nombre)} · cierra al rendir la PAES${reglas.temporada.cierre ? ` (${escapeHtml(reglas.temporada.cierre)})` : ''}`;
+  }
+  if (!demo) meta += ` · ${tabla.participantes} participante${tabla.participantes === 1 ? '' : 's'}`;
+  document.getElementById('rk-meta').innerHTML = meta;
+
+  // Podio (2° - 1° - 3°) y resto de la lista.
+  const top = tabla.top || [];
+  const medal = ['🥇', '🥈', '🥉'];
+  const podio = [top[1], top[0], top[2]].map((e, i) => {
+    const lugar = [2, 1, 3][i];
+    if (!e) return `<div class="rk-step rk-step-${lugar} empty"><div class="rk-medal">${medal[lugar - 1]}</div><div class="rk-name">—</div><div class="rk-block">${lugar}</div></div>`;
+    return `<div class="rk-step rk-step-${lugar}">
+      <div class="rk-medal">${medal[lugar - 1]}</div>
+      <div class="rk-name">${escapeHtml(e.apodo)}</div>
+      <div class="rk-val">${fmtValor(rankingTab, e.valor)}</div>
+      <div class="rk-block">${lugar}</div>
+    </div>`;
+  }).join('');
+  document.getElementById('rk-podium').innerHTML = podio;
+
+  const resto = top.slice(3);
+  const list = document.getElementById('rk-list');
+  if (!top.length) {
+    list.innerHTML = `<li class="rk-empty">${rankingTab === 'mes' ? 'Aún nadie suma puntos este mes. ¡Puedes ser el primero!' : 'Aún no hay rachas en esta temporada.'}</li>`;
+  } else {
+    list.innerHTML = resto.map(e => `
+      <li class="rk-row${tabla.yo && tabla.yo.pos === e.pos ? ' me' : ''}">
+        <span class="rk-pos">${e.pos}</span>
+        <span class="rk-apodo">${escapeHtml(e.apodo)}</span>
+        <span class="rk-points">${fmtValor(rankingTab, e.valor)}</span>
+      </li>`).join('');
+  }
+
+  // Tu posición.
+  const me = document.getElementById('rk-me');
+  if (demo) {
+    me.innerHTML = '<span>Cuando parta el ranking, aquí verás tu posición.</span>';
+  } else if (!currentUser) {
+    me.innerHTML = '<span>Inicia sesión para aparecer en el ranking.</span> <button class="rk-me-btn" id="rk-login">Iniciar sesión</button>';
+    document.getElementById('rk-login').addEventListener('click', openAuthModal);
+  } else if (tabla.yo) {
+    me.innerHTML = `<span>Tu posición: <b>${tabla.yo.pos}°</b> · ${fmtValor(rankingTab, tabla.yo.valor)}</span>`;
+  } else {
+    me.innerHTML = `<span>${rankingTab === 'mes' ? 'Aún no tienes puntos este mes: responde preguntas para entrar.' : 'Aún no tienes racha en esta temporada.'}</span>`;
+  }
+
+  renderRankingRules(reglas);
+}
+
+function renderRankingRules(r) {
+  const p = r.puntos || {}, c = r.cuentanPorDia || {};
+  const racha = (r.racha || []).map(t => `
+    <tr><td>${t.hasta ? `${t.desde} a ${t.hasta}` : `${t.desde} o más`}</td><td>${t.minimo}</td><td>${t.soloPremium ? '<span class="premium-tag">Premium</span>' : ''}</td></tr>`).join('');
+  document.getElementById('rk-rules').innerHTML = `
+    <p><b>Puntos:</b> pregunta moderada correcta <b>+${p.moderada}</b>, difícil correcta <b>+${p.dificil}</b>, error <b>${String(p.error).replace('.', ',')}</b>.</p>
+    <p><b>Qué cuenta:</b> cada día cuentan hasta <b>${c.gratis}</b> respuestas en el plan gratis y <b>${c.premium}</b> en Premium, elegidas al azar entre todas las que diste ese día. Necesitas al menos <b>${c.minimo}</b> respuestas para que el día sume.</p>
+    <p><b>Juego limpio:</b> las respuestas demasiado rápidas o con patrones raros no cuentan.</p>
+    <p><b>Racha de temporada:</b> un día mantiene tu racha si respondes el mínimo de preguntas que corresponde. El mínimo sube a medida que la racha crece:</p>
+    <table class="rk-racha-table"><thead><tr><th>Días de racha</th><th>Preguntas mínimas</th><th></th></tr></thead><tbody>${racha}</tbody></table>`;
+}
+
+document.getElementById('ranking-open').addEventListener('click', openRanking);
+document.getElementById('ranking-back').addEventListener('click', closeRanking);
+document.querySelectorAll('.rk-tab').forEach(btn => btn.addEventListener('click', () => {
+  rankingTab = btn.dataset.tab;
+  document.querySelectorAll('.rk-tab').forEach(b => b.classList.toggle('active', b === btn));
+  renderRanking();
+}));
+
 // ---- Instalar como app (PWA) ----
 // Android/Chrome: el navegador ofrece su propio botón (beforeinstallprompt).
 // iPhone/iPad: no hay botón; se explica Compartir → Agregar a pantalla de inicio.

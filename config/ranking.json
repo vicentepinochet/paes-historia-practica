@@ -1,0 +1,19 @@
+{
+  "_nota": "Reglas del ranking que se muestran en la app (y que usará el cálculo de puntajes). Diseño completo en docs/diseno-ranking.md. Lo marcado 'por definir' lo decide Vicente.",
+  "puntos": { "moderada": 1, "dificil": 2, "error": -0.5 },
+  "cuentanPorDia": { "gratis": 15, "premium": 30, "minimo": 5 },
+  "racha": [
+    { "desde": 1, "hasta": 10, "minimo": 8 },
+    { "desde": 11, "hasta": 20, "minimo": 12 },
+    { "desde": 21, "hasta": 30, "minimo": 16 },
+    { "desde": 31, "hasta": 40, "minimo": 18 },
+    { "desde": 41, "hasta": 50, "minimo": 21, "soloPremium": true },
+    { "desde": 51, "hasta": null, "minimo": 24, "soloPremium": true }
+  ],
+  "premios": {
+    "mes": "Los 3 primeros del mes ganan 1 mes de Premium gratis.",
+    "racha": "Las 3 rachas más largas de la temporada ganan un premio (por anunciar)."
+  },
+  "temporada": { "nombre": "Temporada PAES de invierno 2027", "cierre": null },
+  "mostrarTop": 20
+}
