@@ -666,6 +666,7 @@ document.querySelectorAll('.mode-option').forEach(btn => {
     setupMode = btn.dataset.mode;
     document.getElementById('config-fixed').style.display = (setupMode === 'fixed') ? 'block' : 'none';
     document.getElementById('config-timed').style.display = (setupMode === 'timed') ? 'block' : 'none';
+    document.getElementById('bonus-section').style.display = (setupMode === 'exam') ? 'none' : '';
     updatePoolCount();
   });
 });
@@ -825,7 +826,8 @@ function startSession(isDiagnostic) {
   const pool = (setupMode === 'exam') ? NORMAL_QUESTIONS.slice() : currentPool();
   if (pool.length === 0) return;
 
-  const bonusEnabled = !isDiagnostic && setupBonus;
+  // El Simulacro replica la PAES real: nunca lleva preguntas bonus.
+  const bonusEnabled = !isDiagnostic && setupBonus && setupMode !== 'exam';
 
   session = {
     mode: setupMode,
