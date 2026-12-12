@@ -538,6 +538,7 @@ function renderRankingRules(r) {
     <p><b>Puntos:</b> pregunta moderada correcta <b>+${fmtNum(p.moderada)}</b>, difícil correcta <b>+${fmtNum(p.dificil)}</b>, error <b>${fmtNum(p.error)}</b>.</p>
     <p><b>Qué cuenta:</b> cada día cuentan hasta <b>${c.gratis}</b> respuestas en el plan gratis y <b>${c.premium}</b> en Premium, elegidas al azar entre todas las que diste ese día. Necesitas al menos <b>${c.minimo}</b> respuestas para que el día sume.</p>
     <p><b>Juego limpio:</b> las respuestas demasiado rápidas o con patrones raros no cuentan.</p>
+    <p class="rk-warn">📶 <b>Sin internet no se suman puntos.</b> Puedes practicar sin conexión, pero esas respuestas no cuentan para el ranking ni para tu racha de temporada. Para competir, responde con internet y con tu sesión iniciada.</p>
     <p><b>Racha de temporada:</b> un día mantiene tu racha si respondes el mínimo de preguntas que corresponde. El mínimo sube a medida que la racha crece:</p>
     <table class="rk-racha-table"><thead><tr><th>Días de racha</th><th>Preguntas mínimas</th><th></th></tr></thead><tbody>${racha}</tbody></table>`;
 }
