@@ -6,6 +6,7 @@ cuando estén las claves de Firebase). Reglas editables en config/ranking.json. 
 ## 1. Puntaje diario (ranking mensual)
 
 - Moderada correcta **+1**, difícil correcta **+1,5**, error **−0,5**.
+- Preguntas bonus (todas son difíciles): valen **x2** → correcta **+3**, error **−1**. No gastan el cupo diario del plan gratis.
 - No cuentan todas las respuestas del día: el **servidor elige al azar** cuáles cuentan,
   repartidas en todo el día (no las primeras ni las últimas).
   - Plan gratis: cuentan **15** al día.

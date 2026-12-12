@@ -1,6 +1,7 @@
 {
   "_nota": "Reglas del ranking que se muestran en la app (y que usará el cálculo de puntajes). Diseño completo en docs/diseno-ranking.md. Lo marcado 'por definir' lo decide Vicente.",
-  "puntos": { "moderada": 1, "dificil": 1.5, "error": -0.5 },
+  "puntos": { "moderada": 1, "dificil": 1.5, "error": -0.5, "bonusMultiplicador": 2 },
+  "_bonus": "Las preguntas bonus valen como difícil multiplicado por bonusMultiplicador: correcta +3, error -1.",
   "cuentanPorDia": { "gratis": 15, "premium": 30, "minimo": 5 },
   "_antitrampa": "Una respuesta no cuenta si llegó menos de 'segundosMinimos' después de la anterior. Un día no suma si tiene al menos 'perfectoMinRespuestas' respuestas, todas correctas y con mediana menor a 'perfectoMedianaSegundos'.",
   "antitrampa": { "segundosMinimos": 4, "perfectoMinRespuestas": 12, "perfectoMedianaSegundos": 8 },

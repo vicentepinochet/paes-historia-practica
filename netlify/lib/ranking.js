@@ -75,13 +75,20 @@ function muestra(items, k, sal) {
   return conClave.slice(0, k).map(x => x.it);
 }
 
+// Puntos de una respuesta. Las bonus valen como difícil, multiplicado (x2).
+function valorRespuesta(it) {
+  const p = RANKING.puntos;
+  if (it.bonus) return (it.ok ? p.dificil : p.error) * (p.bonusMultiplicador || 2);
+  return it.ok ? (it.dif === 'dificil' ? p.dificil : p.moderada) : p.error;
+}
+
 function puntajeDelDia(items, plan, sal) {
   const p = RANKING.puntos, c = RANKING.cuentanPorDia;
   const ok = elegibles(items);
   if (ok.length < c.minimo || diaSospechoso(ok)) return { puntos: 0, cuentan: 0, elegibles: ok.length };
   const k = plan === 'premium' ? c.premium : c.gratis;
   const elegidas = muestra(ok, Math.min(k, ok.length), sal);
-  const puntos = elegidas.reduce((s, it) => s + (it.ok ? (it.dif === 'dificil' ? p.dificil : p.moderada) : p.error), 0);
+  const puntos = elegidas.reduce((s, it) => s + valorRespuesta(it), 0);
   return { puntos: Math.round(puntos * 100) / 100, cuentan: elegidas.length, elegibles: ok.length };
 }
 
@@ -123,11 +130,13 @@ async function registrarRespuesta(db, { uid, plan, pregunta, elegida, ahora = Da
 
     // Plan gratis: el tope diario también se aplica aquí (no solo en el celular).
     const tope = plan === 'premium' ? null : (RANKING.topeGratisPorDia || 20);
-    if (tope != null && items.length >= tope) return { registrada: false, motivo: 'tope-diario' };
+    // (las bonus no gastan el cupo diario, igual que en la app)
+    if (tope != null && !pregunta.bonus && items.filter(it => !it.bonus).length >= tope) return { registrada: false, motivo: 'tope-diario' };
 
     const ultimo = items.length ? items[items.length - 1].t : null;
     const item = {
-      id: pregunta.id, ok: elegida === pregunta.correct, dif: pregunta.dificultad, t: ahora,
+      id: pregunta.id, ok: elegida === pregunta.correct, dif: pregunta.bonus ? 'dificil' : pregunta.dificultad,
+      ...(pregunta.bonus ? { bonus: true } : {}), t: ahora,
       dt: ultimo != null ? ahora - ultimo : null,
     };
     items.push(item);
@@ -181,5 +190,5 @@ async function guardarApodo(db, uid, raw) {
 
 module.exports = {
   fechaChile, diaAnterior, temporadaId, validarApodo, elegibles, diaSospechoso, muestra,
-  puntajeDelDia, tramoRacha, rachaVigente, intentarActivarRacha, registrarRespuesta, guardarApodo,
+  puntajeDelDia, valorRespuesta, tramoRacha, rachaVigente, intentarActivarRacha, registrarRespuesta, guardarApodo,
 };

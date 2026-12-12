@@ -20,7 +20,6 @@ exports.handler = async (event) => {
   const pregunta = BY_ID.get(body.id);
   const elegida = Number(body.elegida);
   if (!pregunta || !Number.isInteger(elegida) || elegida < 0 || elegida > 3) return json(400, { message: 'Respuesta inválida.' });
-  if (pregunta.bonus) return json(200, { registrada: false, motivo: 'bonus' });
 
   const plan = isPremium(user) ? 'premium' : 'gratis';
   if (plan === 'gratis' && !FREE_IDS.has(pregunta.id)) return json(403, { message: 'Pregunta fuera de tu plan.' });
