@@ -27,6 +27,10 @@
       <div class="auth-error" id="auth-error" style="display:none;"></div>
       <input type="email" id="auth-email" class="auth-input" placeholder="Correo electrónico" autocomplete="email">
       <input type="password" id="auth-password" class="auth-input" placeholder="Contraseña" autocomplete="current-password">
+      <div id="auth-apodo-wrap" style="display:none;">
+        <input type="text" id="auth-apodo" class="auth-input" maxlength="20" placeholder="Apodo (ej: tomi.paes)" autocomplete="nickname">
+        <div class="apodo-hint">Así te verán los demás en el ranking. No uses tu nombre completo.</div>
+      </div>
       <button class="start-btn" id="auth-submit">Iniciar sesión</button>
       <div class="auth-or">o</div>
       <button class="auth-google-btn" id="auth-google">Continuar con Google</button>
@@ -262,6 +266,7 @@
     <div class="rk-head">
       <div class="title" style="color:#1c8fcb">Ranking</div>
       <div class="subtitle">Compite con estudiantes de todo Chile</div>
+      <button class="rk-help" id="rk-help" aria-label="¿Cómo se suman puntos?" title="¿Cómo se suman puntos?">?</button>
     </div>
     <div class="rk-tabs" role="tablist">
       <button class="rk-tab active" data-tab="mes" role="tab">Este mes</button>
@@ -273,10 +278,28 @@
     <div class="rk-podium" id="rk-podium"></div>
     <ol class="rk-list" id="rk-list"></ol>
     <div class="rk-me" id="rk-me"></div>
-    <details class="rk-rules">
-      <summary>¿Cómo se suman puntos?</summary>
-      <div id="rk-rules"></div>
-    </details>
+  </div>
+
+  <!-- ============ MODAL: REGLAS DEL RANKING ============ -->
+  <div id="rk-rules-modal" class="auth-modal" role="dialog" aria-modal="true" aria-labelledby="rk-rules-title">
+    <div class="auth-card rk-rules-card">
+      <button class="auth-close" id="rk-rules-close" aria-label="Cerrar">&times;</button>
+      <div class="premium-title" id="rk-rules-title">¿Cómo se suman puntos?</div>
+      <div class="rk-rules" id="rk-rules"></div>
+    </div>
+  </div>
+
+  <!-- ============ MODAL: APODO ============ -->
+  <div id="apodo-modal" class="auth-modal" role="dialog" aria-modal="true" aria-labelledby="apodo-title">
+    <div class="auth-card">
+      <button class="auth-close" id="apodo-close" aria-label="Cerrar">&times;</button>
+      <div class="premium-title" id="apodo-title">Elige tu apodo</div>
+      <div class="limit-text" style="margin:8px 0 4px;">Así te verán los demás en el ranking. No uses tu nombre completo.</div>
+      <div class="auth-error" id="apodo-error" style="display:none;"></div>
+      <input type="text" id="apodo-input" class="auth-input" maxlength="20" placeholder="Ej: tomi.paes" autocomplete="nickname">
+      <div class="apodo-hint">Entre 3 y 20 caracteres: letras, números, punto, guion o guion bajo.</div>
+      <button class="start-btn" id="apodo-save" style="margin-top:14px;">Guardar apodo</button>
+    </div>
   </div>
 
   <!-- ============ PANTALLA 4: ESPERA (cupo gratis agotado) ============ -->

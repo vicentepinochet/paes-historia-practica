@@ -517,8 +517,11 @@ function renderRanking() {
   } else if (!currentUser) {
     me.innerHTML = '<span>Inicia sesión para aparecer en el ranking.</span> <button class="rk-me-btn" id="rk-login">Iniciar sesión</button>';
     document.getElementById('rk-login').addEventListener('click', openAuthModal);
+  } else if (!MI_APODO) {
+    me.innerHTML = '<span>Elige un apodo para aparecer en el ranking.</span> <button class="rk-me-btn" id="rk-apodo">Elegir apodo</button>';
+    document.getElementById('rk-apodo').addEventListener('click', () => openApodoModal());
   } else if (tabla.yo) {
-    me.innerHTML = `<span>Tu posición: <b>${tabla.yo.pos}°</b> · ${fmtValor(rankingTab, tabla.yo.valor)}</span>`;
+    me.innerHTML = `<span>Tu posición: <b>${tabla.yo.pos}°</b> · ${fmtValor(rankingTab, tabla.yo.valor)} · como <b>${escapeHtml(MI_APODO)}</b></span>`;
   } else {
     me.innerHTML = `<span>${rankingTab === 'mes' ? 'Aún no tienes puntos este mes: responde preguntas para entrar.' : 'Aún no tienes racha en esta temporada.'}</span>`;
   }
@@ -526,12 +529,13 @@ function renderRanking() {
   renderRankingRules(reglas);
 }
 
+function fmtNum(n) { return Number(n).toLocaleString('es-CL', { maximumFractionDigits: 2 }); }
 function renderRankingRules(r) {
   const p = r.puntos || {}, c = r.cuentanPorDia || {};
   const racha = (r.racha || []).map(t => `
     <tr><td>${t.hasta ? `${t.desde} a ${t.hasta}` : `${t.desde} o más`}</td><td>${t.minimo}</td><td>${t.soloPremium ? '<span class="premium-tag">Premium</span>' : ''}</td></tr>`).join('');
   document.getElementById('rk-rules').innerHTML = `
-    <p><b>Puntos:</b> pregunta moderada correcta <b>+${p.moderada}</b>, difícil correcta <b>+${p.dificil}</b>, error <b>${String(p.error).replace('.', ',')}</b>.</p>
+    <p><b>Puntos:</b> pregunta moderada correcta <b>+${fmtNum(p.moderada)}</b>, difícil correcta <b>+${fmtNum(p.dificil)}</b>, error <b>${fmtNum(p.error)}</b>.</p>
     <p><b>Qué cuenta:</b> cada día cuentan hasta <b>${c.gratis}</b> respuestas en el plan gratis y <b>${c.premium}</b> en Premium, elegidas al azar entre todas las que diste ese día. Necesitas al menos <b>${c.minimo}</b> respuestas para que el día sume.</p>
     <p><b>Juego limpio:</b> las respuestas demasiado rápidas o con patrones raros no cuentan.</p>
     <p><b>Racha de temporada:</b> un día mantiene tu racha si respondes el mínimo de preguntas que corresponde. El mínimo sube a medida que la racha crece:</p>
@@ -539,6 +543,13 @@ function renderRankingRules(r) {
 }
 
 document.getElementById('ranking-open').addEventListener('click', openRanking);
+document.getElementById('rk-help').addEventListener('click', () => {
+  renderRankingRules((rankingData && rankingData.reglas) || {});
+  document.getElementById('rk-rules-modal').style.display = 'flex';
+});
+const closeRules = () => { document.getElementById('rk-rules-modal').style.display = 'none'; };
+document.getElementById('rk-rules-close').addEventListener('click', closeRules);
+document.getElementById('rk-rules-modal').addEventListener('click', (e) => { if (e.target.id === 'rk-rules-modal') closeRules(); });
 document.getElementById('ranking-back').addEventListener('click', closeRanking);
 document.querySelectorAll('.rk-tab').forEach(btn => btn.addEventListener('click', () => {
   rankingTab = btn.dataset.tab;
@@ -1149,6 +1160,7 @@ function onConfirm() {
     session.normalAnswered++;
     if (isCorrect) session.normalCorrect++;
     countAnsweredToday();
+    enviarRespuesta(q, session.selectedIndex);
   }
 
   const entry = getEntry(q.id);
@@ -1450,6 +1462,10 @@ function renderAccountBar() {
         <span>👤 ${currentUser.email || 'tu cuenta de Google'} ${planTag}</span>
         <button class="logout-link" id="logout-btn">Cerrar sesión</button>
       </div>`;
+    if (RANKING_HABILITADO) {
+      bar.insertAdjacentHTML('beforeend', `<button class="apodo-chip" id="apodo-chip">${MI_APODO ? `Apodo en el ranking: ${escapeHtml(MI_APODO)} ✎` : 'Elige tu apodo para el ranking'}</button>`);
+      document.getElementById('apodo-chip').addEventListener('click', () => openApodoModal());
+    }
     document.getElementById('logout-btn').addEventListener('click', () => {
       localStorage.removeItem(BANK_CACHE_KEY); // no dejar el banco de esta cuenta en un equipo compartido
       signOut(auth);
@@ -1490,6 +1506,7 @@ function showAuthError(message) {
 function updateAuthModalMode() {
   document.getElementById('auth-title').textContent = authMode === 'login' ? 'Iniciar sesión' : 'Crear cuenta';
   document.getElementById('auth-submit').textContent = authMode === 'login' ? 'Iniciar sesión' : 'Crear cuenta';
+  document.getElementById('auth-apodo-wrap').style.display = authMode === 'register' ? 'block' : 'none';
   const switchEl = document.getElementById('auth-switch');
   switchEl.innerHTML = authMode === 'login'
     ? '¿No tienes cuenta? <a href="#" id="auth-switch-link">Crea una</a>'
@@ -1507,6 +1524,7 @@ function openAuthModal() {
   document.getElementById('auth-error').style.display = 'none';
   document.getElementById('auth-email').value = '';
   document.getElementById('auth-password').value = '';
+  document.getElementById('auth-apodo').value = '';
   document.getElementById('auth-modal').style.display = 'flex';
 }
 function closeAuthModal() { document.getElementById('auth-modal').style.display = 'none'; }
@@ -1520,6 +1538,12 @@ document.getElementById('auth-submit').addEventListener('click', async () => {
   const email = document.getElementById('auth-email').value.trim();
   const password = document.getElementById('auth-password').value;
   if (!email || !password) { showAuthError('Completa correo y contraseña.'); return; }
+  let apodo = '';
+  if (authMode === 'register') {
+    apodo = document.getElementById('auth-apodo').value.trim();
+    const err = apodoError(apodo);
+    if (err) { showAuthError(err); return; }
+  }
   document.getElementById('auth-error').style.display = 'none';
   const btn = document.getElementById('auth-submit');
   btn.disabled = true;
@@ -1527,15 +1551,108 @@ document.getElementById('auth-submit').addEventListener('click', async () => {
     if (authMode === 'login') {
       await signInWithEmailAndPassword(auth, email, password);
     } else {
+      // La página se recarga al entrar: el apodo se guarda en el servidor después.
+      sessionStorage.setItem(APODO_PENDIENTE_KEY, apodo);
       await createUserWithEmailAndPassword(auth, email, password);
     }
     closeAuthModal();
   } catch (err) {
+    sessionStorage.removeItem(APODO_PENDIENTE_KEY);
     showAuthError(friendlyAuthError(err));
   } finally {
     btn.disabled = false;
   }
 });
+
+// ---- Apodo (cómo te ven los demás en el ranking) ----
+const APODO_PENDIENTE_KEY = 'paes_apodo_pendiente';
+const APODO_PREGUNTADO_KEY = 'paes_apodo_preguntado';
+let MI_APODO = null;          // apodo guardado en el servidor
+let RANKING_HABILITADO = false; // el servidor tiene Firebase configurado
+
+function apodoError(a) {
+  if (a.length < 3 || a.length > 20) return 'El apodo debe tener entre 3 y 20 caracteres.';
+  if (!/^[\p{L}\p{N}._\- ]+$/u.test(a)) return 'En el apodo usa solo letras, números, punto, guion o guion bajo.';
+  return null;
+}
+async function guardarApodoRemoto(apodo) {
+  const res = await fetch('/api/apodo', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', ...(await authHeaders(currentUser)) },
+    body: JSON.stringify({ apodo }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.message || 'No pudimos guardar tu apodo.');
+  return data.apodo;
+}
+function openApodoModal(msg) {
+  const err = document.getElementById('apodo-error');
+  err.textContent = msg || '';
+  err.style.display = msg ? 'block' : 'none';
+  document.getElementById('apodo-input').value = MI_APODO || sessionStorage.getItem(APODO_PENDIENTE_KEY) || '';
+  document.getElementById('apodo-title').textContent = MI_APODO ? 'Cambiar apodo' : 'Elige tu apodo';
+  document.getElementById('apodo-modal').style.display = 'flex';
+}
+function closeApodoModal() { document.getElementById('apodo-modal').style.display = 'none'; }
+document.getElementById('apodo-close').addEventListener('click', closeApodoModal);
+document.getElementById('apodo-modal').addEventListener('click', (e) => { if (e.target.id === 'apodo-modal') closeApodoModal(); });
+document.getElementById('apodo-save').addEventListener('click', async () => {
+  const apodo = document.getElementById('apodo-input').value.trim();
+  const errEl = document.getElementById('apodo-error');
+  const err = apodoError(apodo);
+  if (err) { errEl.textContent = err; errEl.style.display = 'block'; return; }
+  const btn = document.getElementById('apodo-save');
+  btn.disabled = true;
+  try {
+    MI_APODO = await guardarApodoRemoto(apodo);
+    sessionStorage.removeItem(APODO_PENDIENTE_KEY);
+    closeApodoModal();
+    renderAccountBar();
+    if (document.getElementById('ranking-screen').style.display === 'block') openRanking();
+  } catch (e) {
+    errEl.textContent = e.message; errEl.style.display = 'block';
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+// Al entrar: guarda el apodo elegido al crear la cuenta, o lo pide si falta.
+async function initApodo() {
+  if (!currentUser) return;
+  try {
+    const res = await fetch('/api/apodo', { headers: await authHeaders(currentUser), cache: 'no-store' });
+    if (res.status === 503) { RANKING_HABILITADO = false; return; }
+    if (!res.ok) return;
+    RANKING_HABILITADO = true;
+    MI_APODO = (await res.json()).apodo;
+  } catch (e) { return; }
+  const pendiente = sessionStorage.getItem(APODO_PENDIENTE_KEY);
+  if (!MI_APODO && pendiente) {
+    try {
+      MI_APODO = await guardarApodoRemoto(pendiente);
+      sessionStorage.removeItem(APODO_PENDIENTE_KEY);
+    } catch (e) {
+      openApodoModal(e.message);
+    }
+  } else if (!MI_APODO && !sessionStorage.getItem(APODO_PREGUNTADO_KEY)) {
+    sessionStorage.setItem(APODO_PREGUNTADO_KEY, '1'); // se pide una vez por visita (p. ej. al entrar con Google)
+    openApodoModal();
+  }
+  renderAccountBar();
+}
+
+// Cada respuesta normal se envía al servidor para el ranking (si hay sesión).
+async function enviarRespuesta(q, elegida) {
+  if (!currentUser || q.bonus) return;
+  try {
+    await fetch('/api/respuesta', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', ...(await authHeaders(currentUser)) },
+      body: JSON.stringify({ id: q.id, elegida }),
+      keepalive: true,
+    });
+  } catch (e) { /* sin internet: esa respuesta no suma al ranking */ }
+}
 
 document.getElementById('auth-google').addEventListener('click', async () => {
   document.getElementById('auth-error').style.display = 'none';
@@ -1557,7 +1674,8 @@ onAuthStateChanged(auth, async (user) => {
   // Si cambió la cuenta respecto de la que se usó para pedir el banco (inició o
   // cerró sesión), se recarga para traer las preguntas de su plan.
   const uid = user ? user.uid : null;
-  if (uid !== bankUid) location.reload();
+  if (uid !== bankUid) { location.reload(); return; }
+  if (user) initApodo();
 });
 
 renderAccountBar();
